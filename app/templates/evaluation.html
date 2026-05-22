@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PremaKNN — Évaluation du modèle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+      <span class="logo-text">PremaKNN</span>
+    </div>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" class="nav-link">Accueil</a>
+      {% if session.get('patient_id') %}
+      <a href="{{ url_for('profil') }}" class="nav-link">Profil Patiente</a>
+      {% endif %}
+      <a href="{{ url_for('questionnaire') }}" class="nav-link">Diagnostic</a>
+      <a href="{{ url_for('evaluation') }}" class="nav-link active">Évaluation</a>
+      
+      {% if session.get('patient_id') %}
+      <a href="{{ url_for('logout') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(239,68,68,0.3); text-decoration:none;">
+        Déconnexion
+      </a>
+      {% else %}
+      <a href="{{ url_for('inscription') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#10b981; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(16,185,129,0.3); text-decoration:none;">
+        Connexion et Inscription
+      </a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+  <div class="container">
+
+    <div class="page-header" style="margin-bottom: 2rem;">
+      <h1 class="page-title">Évaluation Scientifique du Modèle</h1>
+      <p class="page-subtitle">Analyse des performances du système hybride (k-NN optimisé + Médecine) pour la soutenance de PFE.</p>
+    </div>
+
+    <!-- INTRODUCTION PFE -->
+    <div class="eval-card" style="margin-bottom: 2.5rem; padding: 2rem; background: rgba(108, 99, 255, 0.05); border-left: 4px solid var(--accent-purple);">
+      <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--accent-purple); margin-bottom: 1rem;">Démarche Scientifique (Système Hybride)</h2>
+      <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin-bottom: 0.75rem;">
+        Ce projet repose sur le concept de <strong>l'IA de confiance en milieu médical</strong>. Pour cela, l'algorithme <strong>k-Nearest Neighbors (k-NN)</strong> a été choisi pour son explicabilité : un médecin comprend facilement que la décision est basée sur les "k" patientes à l'historique le plus similaire.
+      </p>
+      <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+        Toutefois, les bases de données réelles comportent des biais. Notre système est dit <strong>"Hybride"</strong> car il couple les prédictions mathématiques du k-NN (optimisé via SMOTE) aux <strong>connaissances cliniques documentées (Odds Ratios)</strong>. L'algorithme ajuste dynamiquement la probabilité finale si les règles obstétricales strictes (ex: grossesse gémellaire, col extrêmement court) tirent la sonnette d'alarme.
+      </p>
+    </div>
+
+    <!-- MÉTRIQUES PRINCIPALES -->
+    <div class="eval-metrics-grid">
+      <div class="eval-card">
+        <div class="eval-card-header">
+          <span class="eval-icon"></span>
+          <span class="eval-name">Accuracy (Précision globale)</span>
+        </div>
+        <div class="eval-value">{{ "%.1f"|format(metrics.accuracy * 100) }}%</div>
+        <div class="eval-bar-wrap">
+          <div class="eval-bar" style="width: {{ "%.1f"|format(metrics.accuracy * 100) }}%;"></div>
+        </div>
+        <div class="eval-desc">
+          <strong style="color:var(--text-primary);">Total des justes.</strong><br>
+          Proportion de diagnostics corrects sur l'ensemble des cas testés. Mais en médecine, l'Accuracy seule peut être trompeuse...
+        </div>
+      </div>
+
+      <div class="eval-card">
+        <div class="eval-card-header">
+          <span class="eval-icon"></span>
+          <span class="eval-name">Recall (Rappel / Sensibilité)</span>
+        </div>
+        <div class="eval-value" style="color: var(--accent-pink);">{{ "%.1f"|format(metrics.recall * 100) }}%</div>
+        <div class="eval-bar-wrap">
+          <div class="eval-bar" style="width: {{ "%.1f"|format(metrics.recall * 100) }}%; background: linear-gradient(90deg, #f9a826, #e84393);"></div>
+        </div>
+        <div class="eval-desc">
+          <strong style="color:var(--accent-pink);">MÉTRIQUE REINE.</strong><br>
+          Capacité à détecter tous les cas réels de prématurité. <strong>Il est vital de trouver toutes les patientes à risque</strong> plutôt que d'être parfait sur les cas sains.
+        </div>
+      </div>
+
+      <div class="eval-card">
+        <div class="eval-card-header">
+          <span class="eval-icon"></span>
+          <span class="eval-name">Précision (VPP)</span>
+        </div>
+        <div class="eval-value">{{ "%.1f"|format(metrics.precision * 100) }}%</div>
+        <div class="eval-bar-wrap">
+          <div class="eval-bar" style="width: {{ "%.1f"|format(metrics.precision * 100) }}%;"></div>
+        </div>
+        <div class="eval-desc">
+          <strong style="color:var(--text-primary);">Fiabilité des alertes.</strong><br>
+          Quand l'IA prédit un risque (AP), combien de ces alertes sont réellement avérées ? Mesure le taux de fausses alertes.
+        </div>
+      </div>
+
+      <div class="eval-card">
+        <div class="eval-card-header">
+          <span class="eval-icon"></span>
+          <span class="eval-name">F1-Score</span>
+        </div>
+        <div class="eval-value">{{ "%.1f"|format(metrics.f1 * 100) }}%</div>
+        <div class="eval-bar-wrap">
+          <div class="eval-bar" style="width: {{ "%.1f"|format(metrics.f1 * 100) }}%;"></div>
+        </div>
+        <div class="eval-desc">
+          <strong style="color:var(--text-primary);">Score combiné.</strong><br>
+          Moyenne harmonique entre Précision et Recall, excellente méthode pour évaluer un modèle sur des données médicales déséquilibrées.
+        </div>
+      </div>
+    </div>
+
+    <!-- K ET CROSS-VALIDATION -->
+    <div class="eval-info-row">
+      <div class="eval-info-card">
+        <span class="eval-info-icon"></span>
+        <div>
+          <div class="eval-info-label">Meilleur k sélectionné</div>
+          <div class="eval-info-val">k = {{ metrics.k }}</div>
+        </div>
+      </div>
+      <div class="eval-info-card">
+        <span class="eval-info-icon"></span>
+        <div>
+          <div class="eval-info-label">Validation croisée 10-fold (Accuracy)</div>
+          <div class="eval-info-val">{{ metrics.cv_mean }}% ± {{ metrics.cv_std }}%</div>
+        </div>
+      </div>
+      <div class="eval-info-card">
+        <span class="eval-info-icon"></span>
+        <div>
+          <div class="eval-info-label">Métrique de distance</div>
+          <div class="eval-info-val">Euclidienne</div>
+        </div>
+      </div>
+      <div class="eval-info-card">
+        <span class="eval-info-icon"></span>
+        <div>
+          <div class="eval-info-label">Division Train / Test</div>
+          <div class="eval-info-val">80% / 20%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPLICATION MEDICALE DE LA MATRICE DE CONFUSION -->
+    <div class="eval-card" style="margin-bottom: 2.5rem; padding: 2rem;">
+      <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem;">Interprétation Médicale de la Matrice de Confusion</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+        
+        <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.3); padding: 1.25rem; border-radius: 12px;">
+          <h3 style="color: #10b981; font-size: 1rem; margin-bottom: 0.5rem;">Vrais Positifs (TP) & Vrais Négatifs (TN)</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+            Ce sont les cas où le système ne s'est pas trompé. La patiente a accouché prématurément et l'IA avait levé l'alerte (TP), ou tout allait bien et l'IA avait confirmé le bon déroulement (TN).
+          </p>
+        </div>
+
+        <div style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.3); padding: 1.25rem; border-radius: 12px;">
+          <h3 style="color: #f59e0b; font-size: 1rem; margin-bottom: 0.5rem;">Faux Positifs (FP) : Fausse Alerte</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+            L'IA prédit un risque prématuré, mais la femme accouche finalement à terme. <strong>C'est le scénario acceptable en médecine clinique</strong> : ça engendre plus de contrôles, mais aucun risque fatal pour l'enfant.
+          </p>
+        </div>
+
+        <div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.3); padding: 1.25rem; border-radius: 12px;">
+          <h3 style="color: #ef4444; font-size: 1rem; margin-bottom: 0.5rem;">Faux Négatifs (FN) : Le Danger Absolu</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+            La patiente a subi un accouchement prématuré, mais l'IA indiquait "Aucun risque". <strong>Toute notre phase d'optimisation via le Recall et notre système expert a consisté à forcer ce chiffre vers le ZÉRO.</strong>
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- GRAPHIQUES -->
+    <div class="graphs-section">
+      <h2 class="section-title" style="text-align:left; font-size:1.4rem;">Graphiques générés lors du dernier entraînement</h2>
+      <div class="graphs-grid">
+        <div class="graph-card">
+          <h3 style="text-align:center;">Matrice de confusion observée</h3>
+          <img src="/graph/confusion_matrix.png"
+               alt="Matrice de confusion"
+               class="graph-img"
+               onerror="this.parentElement.innerHTML='<p class=graph-missing>Graphique non disponible.<br>Entrainez le modele pour generer les graphiques.</p>'"/>
+        </div>
+        <div class="graph-card">
+          <h3>Métriques du modèle</h3>
+          <img src="/graph/metrics_bar.png"
+               alt="Métriques"
+               class="graph-img"
+               onerror="this.parentElement.innerHTML='<p class=graph-missing>Graphique non disponible.</p>'"/>
+        </div>
+        <div class="graph-card graph-card-wide">
+          <h3>Sélection du meilleur k (validation croisée)</h3>
+          <img src="/graph/k_selection.png"
+               alt="Sélection k"
+               class="graph-img"
+               onerror="this.parentElement.innerHTML='<p class=graph-missing>Graphique non disponible.</p>'"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- LISTE COMPLÈTE DES CAS (BASE DE DONNÉES) -->
+    <div class="cases-section" style="margin-top:3rem; margin-bottom: 2rem;">
+      <div class="eval-card" style="padding: 2rem;">
+        <h2 class="section-title" style="text-align:left; font-size:1.4rem; margin-bottom: 0.5rem;" id="table-cas">Liste des 410 cas de la Base de Données</h2>
+        <p style="color:#64748b; margin-bottom:1.5rem; font-size:0.95rem;">Résultats du modèle hybride recalculés pour chaque patiente du jeu de données source.</p>
+        
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse: collapse; background:white; text-align: left; font-size: 0.95rem;">
+            <thead>
+              <tr style="background:#f8fafc;">
+                <th style="padding:1rem; border-bottom:2px solid #e2e8f0; color:#475569; border-top-left-radius: 8px;"># Patient</th>
+                <th style="padding:1rem; border-bottom:2px solid #e2e8f0; color:#475569;">Âge</th>
+                <th style="padding:1rem; border-bottom:2px solid #e2e8f0; color:#475569;">Col</th>
+                <th style="padding:1rem; border-bottom:2px solid #e2e8f0; color:#475569;">Jumeaux (GG)</th>
+                <th style="padding:1rem; border-bottom:2px solid #e2e8f0; color:#475569;">Diagnostic Réel</th>
+                <th style="padding:1rem; border-bottom:2px solid #e2e8f0; color:#475569;">Risque Calculé</th>
+                <th style="padding:1rem; border-bottom:2px solid #e2e8f0; color:#475569; border-top-right-radius: 8px;">Niveau</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for case in cases_list %}
+              <tr style="border-bottom:1px solid #f1f5f9; transition:background-color 0.2s;" onmouseover="this.style.backgroundColor='#f8fafc'" onmouseout="this.style.backgroundColor='transparent'">
+                <td style="padding:1rem; color:#64748b; font-weight:500;">#{{ case.id }}</td>
+                <td style="padding:1rem;">{{ case.age }} ans</td>
+                <td style="padding:1rem; {% if case.col == '< 25mm' %}color:#ef4444; font-weight:600;{% endif %}">{{ case.col }}</td>
+                <td style="padding:1rem; {% if case.jumeaux == 'Oui' %}color:#ef4444; font-weight:600;{% endif %}">{{ case.jumeaux }}</td>
+                <td style="padding:1rem;">
+                  <span style="font-size:0.85rem; padding:0.25rem 0.75rem; border-radius:999px; font-weight:600;
+                    {% if case.target_reel == 'AP' %}background:#fee2e2; color:#ef4444;{% else %}background:#dcfce3; color:#22c55e;{% endif %}">
+                    {{ case.target_reel }}
+                  </span>
+                </td>
+                <td style="padding:1rem; font-weight:bold; 
+                  {% if case.risque_percentage >= 45 %}color:#ef4444;
+                  {% elif case.risque_percentage >= 20 %}color:#f59e0b;
+                  {% else %}color:#22c55e;{% endif %}">
+                  {{ "%.1f"|format(case.risque_percentage) }}%
+                </td>
+                <td style="padding:1rem; font-weight:bold;
+                  {% if case.risque_label == 'Élevé' %}color:#ef4444;
+                  {% elif case.risque_label == 'Modéré' %}color:#f59e0b;
+                  {% else %}color:#22c55e;{% endif %}">
+                  {{ case.risque_label }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RAPPORT TEXTE -->
+    <div class="report-section">
+      <h2 class="section-title" style="text-align:left; font-size:1.4rem;">Rapport de classification complet</h2>
+      <pre class="report-pre">{{ report }}</pre>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="result-actions">
+      <a href="{{ url_for('questionnaire') }}" class="btn btn-primary">
+        Lancer un diagnostic
+      </a>
+      <a href="{{ url_for('index') }}" class="btn btn-outline">
+        Accueil
+      </a>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p><strong>PremaKNN</strong> — Projet de Fin d'Études en Intelligence Artificielle Médicale</p>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profil Patiente — PremaKNN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    :root{--primary:#2a7ec8;--primary-light:#4a9ee8;--primary-dark:#1a5fa0;--accent:#e05c6a;--accent-light:#f07c8a;--teal:#1aaa8c;--teal-light:#3acaac;--amber:#e07b2a;--bg:#0d1b2a;--bg2:#112035;--card:#163350;--card2:#1a3d60;--border:rgba(42,126,200,0.25);--text:#e8f0f8;--muted:#7a9ab8;--success:#1aaa8c;--danger:#e05c6a;}
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;background-image:radial-gradient(ellipse at 20% 20%,rgba(42,126,200,0.15) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(224,92,106,0.10) 0%,transparent 60%);}
+    main{max-width:880px;margin:2rem auto;padding:0 1.5rem 3rem;}
+    .result-card{background:linear-gradient(135deg,var(--card),#112035);border:1px solid rgba(42,126,200,0.4);border-radius:24px;padding:2rem;box-shadow:0 12px 48px rgba(0,0,0,0.5);animation:zoomIn 0.5s cubic-bezier(0.16,1,0.3,1) both;}
+    @keyframes zoomIn{from{opacity:0;transform:scale(0.92);}to{opacity:1;transform:scale(1);}}
+    .result-card h2{font-family:'Poppins',sans-serif;font-size:1.15rem;font-weight:700;color:#fff;margin-bottom:1.25rem;display:flex;align-items:center;gap:0.6rem;}
+    .section-lbl{font-size:0.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin:1.75rem 0 0.75rem;}
+    .ps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.65rem;}
+    .ps-item{background:var(--card2);border-radius:10px;padding:0.85rem;border:1px solid var(--border);}
+    .ps-item .ps-lbl{font-size:0.7rem;color:var(--muted);font-weight:600;text-transform:uppercase;}
+    .ps-item .ps-val{font-size:0.95rem;font-weight:600;color:var(--text);margin-top:0.25rem;}
+    .med-results{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.5rem;}
+    .mrb{border-radius:16px;padding:1.5rem;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+    .mrb-ag{background:linear-gradient(135deg,rgba(42,126,200,0.25),rgba(42,126,200,0.05));border:2px solid rgba(42,126,200,0.45);}
+    .mrb-dpa{background:linear-gradient(135deg,rgba(26,170,140,0.25),rgba(26,170,140,0.05));border:2px solid rgba(26,170,140,0.45);}
+    .mrb-icon{font-size:2.5rem;margin-bottom:0.5rem;}
+    .mrb-label{font-size:0.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;}
+    .mrb-value{font-family:'Poppins',sans-serif;font-size:2rem;font-weight:700;line-height:1.2;margin:0.25rem 0;}
+    .mrb-value.purple{color:var(--primary-light);}
+    .mrb-value.teal{color:var(--teal-light);}
+    .mrb-unit{font-size:0.85rem;color:var(--muted);margin-top:0.2rem;}
+    .calendar-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin-top:0.75rem;}
+    .cal-item{background:var(--card2);border-radius:12px;padding:1rem;border:1px solid var(--border);text-align:center;}
+    .cal-item .ci-badge{display:inline-block;padding:0.25rem 0.75rem;border-radius:20px;font-size:0.75rem;font-weight:700;margin-bottom:0.75rem;}
+    .ci-t1{background:rgba(42,126,200,0.2);color:var(--primary-light);}
+    .ci-t2{background:rgba(26,170,140,0.2);color:var(--teal-light);}
+    .ci-t3{background:rgba(224,123,42,0.2);color:#fcd34d;}
+    .cal-item .ci-title{font-size:0.85rem;font-weight:600;color:var(--text);margin-bottom:0.4rem;}
+    .cal-item .ci-dates{font-size:0.8rem;color:var(--muted);}
+    .cal-item .ci-sa{font-size:0.75rem;color:var(--muted);margin-top:0.3rem;}
+    .btn-diag{display:flex;align-items:center;justify-content:center;gap:0.6rem;margin-top:2rem;padding:1rem 2rem;background:#1a5fa0;border:none;border-radius:12px;color:#fff;font-family:'Poppins',sans-serif;font-size:1.1rem;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:0 4px 16px rgba(42,126,200,0.4);transition:transform 0.2s,box-shadow 0.2s;}
+    .btn-diag:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(42,126,200,0.55);}
+    
+    /* Edit Weight Form */
+    .edit-weight-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      align-items: center;
+    }
+    .edit-weight-form input {
+      width: 80px;
+      background: var(--card);
+      border: 1px solid var(--primary-light);
+      color: white;
+      padding: 0.4rem;
+      border-radius: 6px;
+    }
+    .edit-weight-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .edit-weight-btn:hover { background: var(--primary-light); }
+    
+    .badge-imc{display:inline-flex;align-items:center;gap:0.4rem;padding:0.2rem 0.5rem;border-radius:20px;font-size:0.75rem;font-weight:600;margin-left:0.5rem;}
+    .imc-insuffisant{background:rgba(239,68,68,0.15);color:#fca5a5;border:1px solid rgba(239,68,68,0.3);}
+    .imc-normal{background:rgba(16,185,129,0.15);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);}
+    .imc-surpoids{background:rgba(245,158,11,0.15);color:#fcd34d;border:1px solid rgba(245,158,11,0.3);}
+    .imc-obesite{background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);}
+    
+    @media(max-width:640px){
+      main{padding:0 1rem 2rem;margin-top:1rem;}
+      .ps-grid{grid-template-columns:1fr;}
+      .med-results{grid-template-columns:1fr;}
+      .calendar-grid{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+      <span class="logo-text">PremaKNN</span>
+    </div>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" class="nav-link">Accueil</a>
+      {% if session.get('patient_id') %}
+      <a href="{{ url_for('profil') }}" class="nav-link active">Profil Patiente</a>
+      {% endif %}
+      <a href="{{ url_for('questionnaire') }}" class="nav-link">Diagnostic</a>
+      <a href="{{ url_for('evaluation') }}" class="nav-link">Évaluation</a>
+      
+      {% if session.get('patient_id') %}
+      <a href="{{ url_for('logout') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(239,68,68,0.3); text-decoration:none;">
+        Déconnexion
+      </a>
+      {% else %}
+      <a href="{{ url_for('inscription') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#10b981; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(16,185,129,0.3); text-decoration:none;">
+        Connexion et Inscription
+      </a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="result-card">
+    <h2>Fiche Patiente : {{ patient.prenom }} {{ patient.nom|upper }}</h2>
+
+    <div class="section-lbl">Informations Personnelles</div>
+    <div class="ps-grid">
+      <div class="ps-item"><div class="ps-lbl">Âge</div><div class="ps-val">{{ patient.age }} ans</div></div>
+      <div class="ps-item">
+        <div class="ps-lbl">Téléphone</div>
+        <div class="ps-val">
+          <span id="tel-display">{{ patient.tel }}</span>
+          <button style="background:none;border:none;color:var(--primary-light);cursor:pointer;margin-left:5px;font-size:0.8rem;text-decoration:underline;" onclick="toggleTelEdit()">Modifier</button>
+        </div>
+        <div class="edit-weight-form" id="edit-tel-form" style="display:none;">
+          <input type="tel" id="tel-input" value="{{ patient.tel }}" style="width:120px;">
+          <button class="edit-weight-btn" onclick="sauvegarderTel()">OK</button>
+        </div>
+      </div>
+      <div class="ps-item"><div class="ps-lbl">Adresse</div><div class="ps-val">{{ patient.adr }}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Groupe Sanguin</div><div class="ps-val">{{ patient.gs }} {{ patient.rh }}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Enfants vivants</div><div class="ps-val">{% if patient.nbEnf == 0 %}Aucun (Ou primipare){% else %}{{ patient.nbEnf }} enfant(s){% endif %}</div></div>
+      <div class="ps-item"><div class="ps-lbl">DDR</div><div class="ps-val" id="ddr-val-display" data-ddr="{{ patient.ddr }}"></div></div>
+    </div>
+
+    <div class="section-lbl">Informations médicales</div>
+    <div class="ps-grid">
+      <div class="ps-item">
+        <div class="ps-lbl">Poids &amp; Taille</div>
+        <div class="ps-val">
+          <span id="poids-display">{{ patient.poids }}</span> kg / {{ patient.taille }} cm
+          <button style="background:none;border:none;color:var(--primary-light);cursor:pointer;margin-left:5px;font-size:0.8rem;text-decoration:underline;" onclick="togglePoidsEdit()">Modifier</button>
+        </div>
+        <div class="edit-weight-form" id="edit-weight-form" style="display:none;">
+          <input type="number" id="poids-input" value="{{ patient.poids }}" step="0.1" min="30" max="200">
+          <button class="edit-weight-btn" onclick="sauvegarderPoids()">OK</button>
+        </div>
+      </div>
+      <div class="ps-item">
+        <div class="ps-lbl">IMC</div>
+        <div class="ps-val">
+          <span id="imc-val-display">{{ patient.imcVal }}</span> kg/m² 
+          <span id="imc-badge-display"></span>
+        </div>
+      </div>
+      <div class="ps-item"><div class="ps-lbl">Diabète</div><div class="ps-val">{% if patient.diabete %}Oui — {{ patient.typeDiab|default('?') }}{% else %}Non{% endif %}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Antécédents Personnels</div><div class="ps-val">{% if patient.apOui %}{{ patient.apDetail or patient.apType or 'Oui' }}{% else %}Non{% endif %}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Grande Gestité (G5+)</div><div class="ps-val">{% if patient.g5 %}Oui{% else %}Non{% endif %}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Avortements globaux</div><div class="ps-val">{% if patient.hasAvo and patient.nbAvo > 0 %}{{ patient.nbAvo }}{% else %}Aucun{% endif %}</div></div>
+    </div>
+
+    <div class="section-lbl">Détails des grossesses et accouchements (<small>Historique</small>)</div>
+    <div class="ps-grid">
+      <div class="ps-item"><div class="ps-lbl">Total Grossesses</div><div class="ps-val">{{ patient.nbGross|default(0) }}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Voie basse (Normal)</div><div class="ps-val">{{ patient.normal|default(0) }}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Voie basse (Prématuré)</div><div class="ps-val">{{ patient.prematu|default(0) }}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Césarienne</div><div class="ps-val">{{ patient.cesar|default(0) }}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Avortement (Précoce)</div><div class="ps-val">{{ patient.nbAvoP|default(0) }}</div></div>
+      <div class="ps-item"><div class="ps-lbl">Avortement (Tardif)</div><div class="ps-val">{{ patient.nbAvoT|default(0) }}</div></div>
+    </div>
+
+    <!-- AG + DPA calculés en JS côté client pour correspondre à inscription -->
+    <div class="section-lbl">Calculs obstétricaux</div>
+    <div class="med-results">
+        <div class="mrb mrb-ag">
+          <div class="mrb-icon"></div>
+          <div class="mrb-label">Âge Gestationnel (AG)</div>
+          <div class="mrb-value purple" id="res-ag">—</div>
+          <div class="mrb-unit" id="res-ag-days"></div>
+        </div>
+        <div class="mrb mrb-dpa">
+          <div class="mrb-icon"></div>
+          <div class="mrb-label">Date Prévue d'Accouchement (DPA)</div>
+          <div class="mrb-value teal" id="res-dpa">—</div>
+          <div class="mrb-unit" id="res-dpa-day"></div>
+        </div>
+    </div>
+
+    <div class="section-lbl">Calendrier de suivi automatisé</div>
+    <div class="calendar-grid">
+        <div class="cal-item">
+          <span class="ci-badge ci-t1">T1</span>
+          <div class="ci-title">Échographie 1er Trimestre</div>
+          <div class="ci-dates" id="cal-t1-dates">—</div>
+          <div class="ci-sa">entre 11 et 13 Semaines</div>
+        </div>
+        <div class="cal-item">
+          <span class="ci-badge ci-t2">T2</span>
+          <div class="ci-title">Échographie 2ème Trimestre</div>
+          <div class="ci-dates" id="cal-t2-dates">—</div>
+          <div class="ci-sa">entre 20 et 25 Semaines</div>
+        </div>
+        <div class="cal-item">
+          <span class="ci-badge ci-t3">T3</span>
+          <div class="ci-title">Échographie 3ème Trimestre</div>
+          <div class="ci-dates" id="cal-t3-dates">—</div>
+          <div class="ci-sa">entre 30 et 34 Semaines</div>
+        </div>
+    </div>
+
+    <div style="text-align:center;">
+      <a href="/questionnaire" class="btn-diag">Lancer le diagnostic prédictif (k-NN)</a>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  let patientDDR = "{{ patient.ddr }}";
+  let patientTaille = parseFloat("{{ patient.taille }}");
+  let patientImcType = "{{ patient.imcType }}";
+
+  function calcAG(ddrStr) {
+    if (!ddrStr) return null;
+    const ddr = new Date(ddrStr), now = new Date();
+    const diffMs = now - ddr;
+    if (diffMs < 0) return null;
+    const diffDays = Math.floor(diffMs / 86400000);
+    return { semaines: Math.floor(diffDays / 7), jours: diffDays % 7, totalDays: diffDays };
+  }
+  function calcDPA(ddrStr) {
+    if (!ddrStr) return null;
+    return new Date(new Date(ddrStr).getTime() + 280 * 86400000);
+  }
+  function fmtAG(ag) {
+    if (!ag) return '—';
+    let s = ag.semaines > 0 ? `${ag.semaines} Semaine${ag.semaines > 1 ? 's' : ''}` : '';
+    let j = ag.jours > 0   ? `${ag.jours} Jour${ag.jours > 1 ? 's' : ''}`           : '';
+    return [s, j].filter(Boolean).join(' ') || '0 Semaine';
+  }
+  function fmtDateShort(d) {
+    return d.toLocaleDateString('fr-DZ', { day:'2-digit', month:'2-digit', year:'numeric' });
+  }
+  function fmtDateLong(d) {
+    return d.toLocaleDateString('fr-DZ', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  }
+  function addDays(base, days) {
+    return new Date(new Date(base).getTime() + days * 86400000);
+  }
+
+  function renderIMCBadge(type) {
+    let cls, label;
+    if (type === 'insuffisant') { cls = 'imc-insuffisant'; label = 'Insuffisance pondérale'; }
+    else if (type === 'normal') { cls = 'imc-normal'; label = 'IMC Normal'; }
+    else if (type === 'surpoids') { cls = 'imc-surpoids'; label = 'Surpoids'; }
+    else { cls = 'imc-obesite'; label = 'Obésité'; }
+    document.getElementById('imc-badge-display').innerHTML = `<span class="badge-imc ${cls}">${label}</span>`;
+  }
+
+  window.onload = function() {
+    if (patientDDR) {
+      document.getElementById('ddr-val-display').textContent = fmtDateShort(new Date(patientDDR));
+      
+      const ag = calcAG(patientDDR);
+      const dpa = calcDPA(patientDDR);
+      
+      document.getElementById('res-ag').textContent = ag ? fmtAG(ag) : '—';
+      if(ag) document.getElementById('res-ag-days').textContent = `Total : ${ag.totalDays} jours`;
+      
+      if (dpa) {
+        document.getElementById('res-dpa').textContent = fmtDateShort(dpa);
+        document.getElementById('res-dpa-day').textContent = fmtDateLong(dpa);
+      }
+
+      const d = new Date(patientDDR);
+      document.getElementById('cal-t1-dates').textContent = `${fmtDateShort(addDays(d, 11*7))} → ${fmtDateShort(addDays(d, 13*7))}`;
+      document.getElementById('cal-t2-dates').textContent = `${fmtDateShort(addDays(d, 20*7))} → ${fmtDateShort(addDays(d, 25*7))}`;
+      document.getElementById('cal-t3-dates').textContent = `${fmtDateShort(addDays(d, 30*7))} → ${fmtDateShort(addDays(d, 34*7))}`;
+    }
+    
+    renderIMCBadge(patientImcType);
+  };
+
+  function togglePoidsEdit() {
+    const form = document.getElementById('edit-weight-form');
+    form.style.display = form.style.display === 'none' ? 'flex' : 'none';
+  }
+
+  function toggleTelEdit() {
+    const form = document.getElementById('edit-tel-form');
+    form.style.display = form.style.display === 'none' ? 'flex' : 'none';
+  }
+
+  function sauvegarderTel() {
+    const nouvTel = document.getElementById('tel-input').value.trim();
+    if (!nouvTel) return;
+
+    fetch('/api/update_tel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tel: nouvTel })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if(data.status === 'success') {
+        document.getElementById('tel-display').textContent = nouvTel;
+        toggleTelEdit();
+      } else {
+        alert("Erreur: " + data.message);
+      }
+    });
+  }
+
+  function sauvegarderPoids() {
+    const nouvPoids = parseFloat(document.getElementById('poids-input').value);
+    if (!nouvPoids || nouvPoids <= 0) return;
+    
+    // Calcul IMC
+    const tm = patientTaille / 100;
+    const nouvImc = (nouvPoids / (tm * tm)).toFixed(1);
+    
+    let type;
+    if (nouvImc < 18.5) type = 'insuffisant';
+    else if (nouvImc < 25) type = 'normal';
+    else if (nouvImc < 30) type = 'surpoids';
+    else type = 'obesite';
+
+    fetch('/api/update_poids', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        poids: nouvPoids.toString(),
+        imcVal: nouvImc,
+        imcType: type
+      })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if(data.status === 'success') {
+        document.getElementById('poids-display').textContent = nouvPoids;
+        document.getElementById('imc-val-display').textContent = nouvImc;
+        renderIMCBadge(type);
+        togglePoidsEdit();
+      } else {
+        alert("Erreur: " + data.message);
+      }
+    });
+  }
+</script>
+</body>
+</html>

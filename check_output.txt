@@ -1,0 +1,78 @@
+﻿======================================================
+  RESULTATS DU MODELE k-NN CORRIGE
+  Pipeline sans data leakage
+======================================================
+
+--- Donnees ---
+  Total patientes  : 410
+  AP  (Oui = 1)    : 296
+  Non AP (Non = 0) : 114
+  Train (post-SMOTE): 474
+  Test (original)  : 82
+
+--- Meilleurs hyperparametres (GridSearchCV) ---
+  k (n_neighbors)  : 17
+  metric           : manhattan
+  weights          : distance
+  F1 CV interne    : 83.55%
+
+--- Metriques (jeu de TEST - jamais vu) ---
+  Accuracy         : 79.27%
+  Precision (AP)   : 87.50%
+  Recall (AP)      : 83.05%  <-- CRITIQUE
+  F1-score (AP)    : 85.22%
+  AUC-ROC          : 0.7727
+
+--- Matrice de confusion ---
+  Vrais Negatifs (TN) : 16  (Non AP -> Non AP)
+  Faux Positifs  (FP) : 7  (Non AP -> AP)  over-detection
+  Faux Negatifs  (FN) : 10  (AP -> Non AP)  DANGER!
+  Vrais Positifs (TP) : 49  (AP -> AP)
+
+--- Cross-Validation 5-fold (donnees completes) ---
+  F1 moyen         : 83.55% +/- 1.88%
+  Accuracy moyenne : 74.15% +/- 2.36%
+  Recall moyen     : 91.21%
+
+--- Test de prediction sur une patiente exemple ---
+
+  Patiente a risque (age=19, col court, ANCDAP):
+  -> KNN brut    : 55.9%
+  -> Clinique    : 24.0% (3 facteurs)
+  -> Risque final: 30.0% (ModÚrÚ)
+  -> Prediction  : Non AP
+  -> Facteurs    : ┬ge < 20 ans, ATCD Accouchement PrÚmaturÚ, Longueur du Col < 25 mm
+
+  Patiente saine (age=30, col normal, aucun risque):
+  -> KNN brut    : 58.4%
+  -> Clinique    : 5.0% (0 facteurs)
+  -> Risque final: 12.6% (Faible)
+  -> Prediction  : Non AP
+
+  Patiente col court SANS GG (cas du bug):
+  -> KNN brut    : 100.0%
+  -> Clinique    : 17.4% (2 facteurs)
+  -> Risque final: 58.7% (╔levÚ)
+  -> Prediction  : AP (Accouchement Premature)
+  -> Facteurs    : PremiÞre grossesse (G1), Longueur du Col < 25 mm
+
+  Patiente avec GG (jumeaux, age=35, col court):
+  -> KNN brut    : 63.8%
+  -> Clinique    : 24.0% (2 facteurs)
+  -> Risque final: 23.1% (ModÚrÚ)
+  -> Prediction  : Non AP
+  -> Facteurs    : Grossesse GÚmellaire (Jumeaux), Longueur du Col < 25 mm
+
+--- Fichiers generes ---
+  OK       model/knn_model.pkl  (68 KB)
+  OK       model/evaluation_report.txt  (1 KB)
+  OK       model/confusion_matrix.png  (29 KB)
+  OK       model/metrics_bar.png  (36 KB)
+  OK       model/k_selection.png  (77 KB)
+  OK       model/k_selection_euclidean.png  (77 KB)
+  OK       model/k_selection_manhattan.png  (73 KB)
+  OK       model/class_distribution.png  (34 KB)
+
+======================================================
+  Verification terminee.
+======================================================

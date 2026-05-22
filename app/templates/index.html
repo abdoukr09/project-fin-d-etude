@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PremaKNN — Prédiction du risque d'accouchement prématuré</title>
+  <meta name="description" content="Système intelligent de prédiction du risque d'accouchement prématuré basé sur l'algorithme k-NN."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+      <span class="logo-text">PremaKNN</span>
+    </div>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" class="nav-link active">Accueil</a>
+      {% if patient_inscrite %}
+      <a href="{{ url_for('profil') }}" class="nav-link">Profil Patiente</a>
+      {% endif %}
+      {% if model_ready %}
+      <a href="{{ url_for('questionnaire') }}" class="nav-link">Diagnostic</a>
+      <a href="{{ url_for('evaluation') }}" class="nav-link">Évaluation</a>
+      {% endif %}
+      
+      {% if patient_inscrite %}
+      <a href="{{ url_for('logout') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; outline: none; transform: translateY(-50%); background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(239,68,68,0.3); text-decoration:none;">
+        Déconnexion
+      </a>
+      {% else %}
+      <a href="{{ url_for('inscription') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#10b981; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(16,185,129,0.3); text-decoration:none;">
+        Connexion et Inscription
+      </a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="container hero-content">
+    <div class="hero-badge">Intelligence Artificielle &mdash; k-Nearest Neighbors</div>
+    <h1 class="hero-title">
+      Prédiction du risque<br/>
+      <span style="color:#1a5fa0;">d'accouchement prématuré</span>
+    </h1>
+    <p class="hero-subtitle">
+      Système intelligent d'aide à la décision médicale utilisant l'algorithme k-NN
+      pour estimer le risque d'accouchement prématuré à partir de données cliniques.
+    </p>
+
+    {% if model_ready %}
+    <div class="hero-actions">
+      {% if patient_inscrite %}
+      <a href="{{ url_for('profil') }}" class="btn btn-primary btn-lg" style="background: #1a5fa0; border: none;">
+        Mon Profil
+      </a>
+      {% else %}
+      <a href="{{ url_for('inscription') }}" class="btn btn-primary btn-lg" style="background: linear-gradient(135deg, #1a5fa0, #2a7ec8); border: none;">
+        Connexion et Inscription
+      </a>
+      {% endif %}
+      <a href="{{ url_for('questionnaire') }}" class="btn btn-outline btn-lg">
+        Lancer le diagnostic
+      </a>
+    </div>
+    {% else %}
+    <div class="hero-actions">
+      <a href="{{ url_for('inscription') }}" class="btn btn-primary btn-lg" style="background: linear-gradient(135deg, #1a5fa0, #2a7ec8); border: none;">
+        Connexion et Inscription
+      </a>
+    </div>
+    <div class="alert-warning" style="margin-top:1rem;">
+      Le modèle n'est pas encore entraîné. Exécutez :
+      <code>python model/train_model.py</code>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- STATISTIQUES DU MODÈLE -->
+{% if model_ready and metrics %}
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">Performances du modèle</h2>
+    <p class="section-subtitle">Résultats obtenus sur le jeu de données de 410 patientes</p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">{{ "%.1f"|format(metrics.get('accuracy', 0) * 100) }}%</div>
+        <div class="stat-label">Accuracy</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ "%.1f"|format(metrics.get('precision', 0) * 100) }}%</div>
+        <div class="stat-label">Précision</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ "%.1f"|format(metrics.get('recall', 0) * 100) }}%</div>
+        <div class="stat-label">Rappel</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ "%.1f"|format(metrics.get('f1', 0) * 100) }}%</div>
+        <div class="stat-label">F1-Score</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">k = {{ metrics.get('k', '?') }}</div>
+        <div class="stat-label">Meilleur k</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ metrics.get('cv', '—') }}</div>
+        <div class="stat-label">Cross-validation</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- FONCTIONNALITÉS -->
+<section class="section section-dark">
+  <div class="container">
+    <h2 class="section-title">Comment ça fonctionne ?</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-num">01</div>
+        <h3>Saisie des données</h3>
+        <p>Remplissez le questionnaire médical avec les antécédents et facteurs de risque de la patiente.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-num">02</div>
+        <h3>Analyse k-NN</h3>
+        <p>L'algorithme identifie les k cas les plus similaires dans la base de données de 410 patientes.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-num">03</div>
+        <h3>Probabilité de risque</h3>
+        <p>Le système calcule la probabilité d'accouchement prématuré basée sur la proportion de voisins AP.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-num">04</div>
+        <h3>Aide à la décision</h3>
+        <p>Un résultat clair, avec le niveau de risque et les détails des voisins, aide le praticien.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MULTIPLICATEURS CLINIQUES -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">Facteurs de Risque Cliniques</h2>
+    <p class="section-subtitle">Multiplicateurs appliqués au calcul du risque final pour ajuster la probabilité de base (Odds Ratios).</p>
+    <div class="features-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+      <div class="feature-card" style="border-color: rgba(224, 92, 106, 0.4); background: rgba(224, 92, 106, 0.03);">
+        <h3 style="font-size:1.15rem; margin-bottom: 0.75rem; color: #e05c6a;">Critique (x3.0)</h3>
+        <ul style="list-style: none; color: var(--text-muted); font-size: 0.9rem; line-height: 1.8;">
+          <li>• Âge &gt; 35 ans</li>
+          <li>• Grossesse Gémellaire</li>
+        </ul>
+      </div>
+      <div class="feature-card" style="border-color: rgba(224, 123, 42, 0.4); background: rgba(224, 123, 42, 0.03);">
+        <h3 style="font-size:1.15rem; margin-bottom: 0.75rem; color: #e07b2a;">Majeur (x2.0)</h3>
+        <ul style="list-style: none; color: var(--text-muted); font-size: 0.9rem; line-height: 1.8;">
+          <li>• Première grossesse (G1)</li>
+          <li>• ATCD prématuré</li>
+          <li>• Longueur du col &lt; 25 mm</li>
+        </ul>
+      </div>
+      <div class="feature-card" style="border-color: rgba(200, 170, 50, 0.4); background: rgba(200, 170, 50, 0.03);">
+        <h3 style="font-size:1.15rem; margin-bottom: 0.75rem; color: #c8aa32;">Modéré (x1.5)</h3>
+        <ul style="list-style: none; color: var(--text-muted); font-size: 0.9rem; line-height: 1.8;">
+          <li>• Âge &lt; 20 ans</li>
+          <li>• Grande multipare (G≥5)</li>
+          <li>• Infection, Diabète, Anémie</li>
+        </ul>
+      </div>
+      <div class="feature-card" style="border-color: rgba(26, 170, 140, 0.4); background: rgba(26, 170, 140, 0.03);">
+        <h3 style="font-size:1.15rem; margin-bottom: 0.75rem; color: #1aaa8c;">Protecteur (x0.5)</h3>
+        <ul style="list-style: none; color: var(--text-muted); font-size: 0.9rem; line-height: 1.8;">
+          <li>• Cerclage en place</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VARIABLES BRUTES -->
+<section class="section section-dark">
+  <div class="container">
+    <h2 class="section-title">Variables analysées</h2>
+    <div class="vars-grid">
+      <div class="var-badge">Anémie</div>
+      <div class="var-badge">IGU</div>
+      <div class="var-badge">Diabète</div>
+      <div class="var-badge">Longueur du col</div>
+      <div class="var-badge">Âge &lt; 20 ans</div>
+      <div class="var-badge">Âge &gt; 35 ans</div>
+      <div class="var-badge">Âge</div>
+      <div class="var-badge">Lc</div>
+      <div class="var-badge">IMC insuffisant</div>
+      <div class="var-badge">IMC normal</div>
+      <div class="var-badge">IMC obésité</div>
+      <div class="var-badge">Cerclage</div>
+      <div class="var-badge">ANCDAPABRT</div>
+      <div class="var-badge">ANCDAP</div>
+      <div class="var-badge">G1</div>
+      <div class="var-badge">G5</div>
+      <div class="var-badge">GG</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <p><strong>PremaKNN</strong> — Projet de Fin d'Études en Intelligence Artificielle Médicale</p>
+    <p class="footer-sub">Algorithme k-Nearest Neighbors • Scikit-learn • Flask • Python</p>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

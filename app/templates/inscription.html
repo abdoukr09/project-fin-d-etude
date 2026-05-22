@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Inscription Patiente — PremaKNN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--primary:#2a7ec8;--primary-light:#4a9ee8;--primary-dark:#1a5fa0;--accent:#e05c6a;--accent-light:#f07c8a;--teal:#1aaa8c;--teal-light:#3acaac;--amber:#e07b2a;--bg:#0d1b2a;--bg2:#112035;--card:#163350;--card2:#1a3d60;--border:rgba(42,126,200,0.25);--text:#e8f0f8;--muted:#7a9ab8;--success:#1aaa8c;--danger:#e05c6a;}
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;background-image:radial-gradient(ellipse at 20% 20%,rgba(42,126,200,0.15) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(224,92,106,0.10) 0%,transparent 60%);}
+    header{position: relative; background:linear-gradient(135deg,var(--primary-dark),var(--accent) 120%);padding:0.75rem 2rem;display:flex;align-items:center;gap:1rem;box-shadow:0 4px 24px rgba(42,126,200,0.4);}
+    header .logo-icon{width:44px;height:44px;background:rgba(255,255,255,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;}
+    header h1{font-family:'Poppins',sans-serif;font-size:1.2rem;font-weight:700;color:#fff;}
+    header p{font-size:0.78rem;color:rgba(255,255,255,0.75);}
+    header nav{margin-left:auto;display:flex;gap:1rem;}
+    header nav a{color:rgba(255,255,255,0.85);text-decoration:none;font-size:0.85rem;font-weight:500;padding:0.4rem 0.9rem;border-radius:8px;border:1px solid rgba(255,255,255,0.2);transition:all 0.2s;}
+    header nav a:hover{background:rgba(255,255,255,0.15);}
+    main{max-width:880px;margin:2rem auto;padding:0 1.5rem 3rem;}
+    .steps{display:flex;justify-content:center;gap:0;margin-bottom:2rem;flex-wrap:wrap;}
+    .step{display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:var(--muted);font-weight:500;}
+    .step.active{color:var(--primary-light);}
+    .step.done{color:var(--success);}
+    .step-num{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;background:var(--card);transition:all 0.3s;}
+    .step.active .step-num{border-color:var(--primary-light);background:var(--primary);color:#fff;}
+    .step.done .step-num{border-color:var(--success);background:var(--success);color:#fff;}
+    .step-line{width:40px;height:2px;background:var(--border);margin:0 0.2rem;}
+    .step-line.done{background:var(--success);}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:1.75rem 2rem;margin-bottom:1.25rem;box-shadow:0 8px 32px rgba(0,0,0,0.35);animation:fadeUp 0.4s ease both;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+    .card-header{display:flex;align-items:center;gap:0.85rem;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+    .card-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+    .card-icon.purple{background:rgba(42,126,200,0.2);}
+    .card-icon.pink{background:rgba(224,92,106,0.2);}
+    .card-icon.teal{background:rgba(26,170,140,0.2);}
+    .card-icon.amber{background:rgba(224,123,42,0.2);}
+    .card-icon.red{background:rgba(224,92,106,0.2);}
+    .card-header h2{font-family:'Poppins',sans-serif;font-size:1.05rem;font-weight:600;color:#fff;}
+    .card-header p{font-size:0.78rem;color:var(--muted);}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;}
+    .form-grid.three{grid-template-columns:1fr 1fr 1fr;}
+    .form-grid.full{grid-template-columns:1fr;}
+    .col-full{grid-column:1/-1;}
+    .form-group{display:flex;flex-direction:column;gap:0.4rem;}
+    label{font-size:0.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;}
+    label .req{color:var(--accent);margin-left:3px;}
+    label .opt{font-size:0.68rem;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;background:var(--card2);padding:1px 6px;border-radius:8px;margin-left:6px;}
+    input,select,textarea{background:var(--card2);border:1.5px solid rgba(42,126,200,0.2);border-radius:10px;padding:0.6rem 0.85rem;color:var(--text);font-family:'Inter',sans-serif;font-size:0.9rem;transition:border-color 0.25s,box-shadow 0.25s;outline:none;width:100%;}
+    input:focus,select:focus{border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(42,126,200,0.18);}
+    input::placeholder{color:#4a6882;}
+    input[readonly]{background:rgba(0,0,0,0.2);color:var(--muted);cursor:not-allowed;}
+    select option{background:var(--card2);}
+    .hint{font-size:0.72rem;color:var(--muted);margin-top:0.15rem;}
+    .imc-display{background:var(--card2);border:1.5px solid rgba(42,126,200,0.2);border-radius:10px;padding:0.6rem 0.85rem;font-size:0.9rem;font-weight:600;color:var(--primary-light);min-height:2.4rem;display:flex;align-items:center;}
+    /* Toggle switch */
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:0.85rem 1rem;background:var(--card2);border-radius:12px;border:1px solid rgba(42,126,200,0.15);}
+    .toggle-info{display:flex;flex-direction:column;gap:0.15rem;}
+    .toggle-info .lbl{font-size:0.88rem;font-weight:500;color:var(--text);}
+    .toggle-info .sub{font-size:0.72rem;color:var(--muted);}
+    .sw{position:relative;width:44px;height:22px;flex-shrink:0;}
+    .sw input{opacity:0;width:0;height:0;}
+    .sl{position:absolute;inset:0;background:rgba(255,255,255,0.1);border-radius:22px;transition:0.3s;cursor:pointer;}
+    .sl::before{content:'';position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:0.3s;}
+    .sw input:checked+.sl{background:#1a5fa0;}
+    .sw input:checked+.sl::before{transform:translateX(22px);}
+    /* Sub-block (diabetes type, AP detail) */
+    .sub-block{display:none;margin-top:0.85rem;padding:1rem;background:rgba(224,92,106,0.07);border:1px dashed rgba(224,92,106,0.3);border-radius:12px;animation:fadeUp 0.3s ease both;}
+    .sub-block.visible{display:block;}
+    /* AG Preview */
+    .ag-preview{display:none;margin-top:1rem;padding:0.9rem 1.1rem;background:rgba(42,126,200,0.1);border:1px solid rgba(42,126,200,0.3);border-radius:12px;}
+    .ag-preview-title{font-size:0.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem;}
+    .ag-preview-row{display:flex;gap:2rem;flex-wrap:wrap;}
+    .ag-preview-row span.lbl{font-size:0.8rem;color:var(--muted);}
+    .ag-preview-row span.val{font-weight:700;font-size:1.05rem;}
+    .val.purple{color:var(--primary-light);}
+    .val.teal{color:var(--teal-light);}
+    /* Calendar */
+    .calendar-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin-top:0.75rem;}
+    .cal-item{background:var(--card2);border-radius:12px;padding:0.85rem;border:1px solid var(--border);text-align:center;}
+    .cal-item .ci-badge{display:inline-block;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.68rem;font-weight:700;margin-bottom:0.5rem;}
+    .ci-t1{background:rgba(42,126,200,0.2);color:var(--primary-light);}
+    .ci-t2{background:rgba(26,170,140,0.2);color:var(--teal-light);}
+    .ci-t3{background:rgba(224,123,42,0.2);color:#fcd34d;}
+    .cal-item .ci-title{font-size:0.78rem;font-weight:600;color:var(--text);margin-bottom:0.3rem;}
+    .cal-item .ci-dates{font-size:0.72rem;color:var(--muted);}
+    .cal-item .ci-sa{font-size:0.7rem;color:var(--muted);margin-top:0.2rem;}
+    /* Children block */
+    .children-block{display:none;margin-top:1rem;padding:1.25rem;background:rgba(13,148,136,0.08);border:1px solid rgba(13,148,136,0.25);border-radius:14px;}
+    /* Blood type */
+    .blood-row{display:flex;gap:0.75rem;}
+    .blood-row select:first-child{flex:1;}
+    .blood-row select:last-child{width:90px;}
+    /* Submit */
+    .btn-submit{width:100%;padding:1rem;background:#1a5fa0;border:none;border-radius:14px;color:#fff;font-family:'Poppins',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;margin-top:0.5rem;transition:transform 0.2s,box-shadow 0.2s;display:flex;align-items:center;justify-content:center;gap:0.6rem;box-shadow:0 4px 20px rgba(42,126,200,0.45);}
+    .btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(42,126,200,0.55);}
+    /* Result section */
+    #result-section{display:none;}
+    .result-card{background:linear-gradient(135deg,var(--card),#112035);border:1px solid rgba(42,126,200,0.4);border-radius:24px;padding:2rem;box-shadow:0 12px 48px rgba(0,0,0,0.5);animation:zoomIn 0.5s cubic-bezier(0.16,1,0.3,1) both;}
+    @keyframes zoomIn{from{opacity:0;transform:scale(0.92);}to{opacity:1;transform:scale(1);}}
+    .result-card h2{font-family:'Poppins',sans-serif;font-size:1.15rem;font-weight:700;color:#fff;margin-bottom:1.25rem;display:flex;align-items:center;gap:0.6rem;}
+    .section-lbl{font-size:0.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin:1.25rem 0 0.6rem;}
+    .ps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.65rem;}
+    .ps-item{background:var(--card2);border-radius:10px;padding:0.65rem 0.85rem;border:1px solid var(--border);}
+    .ps-item .ps-lbl{font-size:0.68rem;color:var(--muted);font-weight:600;text-transform:uppercase;}
+    .ps-item .ps-val{font-size:0.88rem;font-weight:600;color:var(--text);margin-top:0.15rem;}
+    .med-results{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.5rem;}
+    .mrb{border-radius:16px;padding:1.25rem;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+    .mrb-ag{background:linear-gradient(135deg,rgba(42,126,200,0.25),rgba(42,126,200,0.05));border:2px solid rgba(42,126,200,0.45);}
+    .mrb-dpa{background:linear-gradient(135deg,rgba(26,170,140,0.25),rgba(26,170,140,0.05));border:2px solid rgba(26,170,140,0.45);}
+    .mrb-icon{font-size:2rem;margin-bottom:0.4rem;}
+    .mrb-label{font-size:0.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;}
+    .mrb-value{font-family:'Poppins',sans-serif;font-size:1.8rem;font-weight:700;line-height:1.1;}
+    .mrb-value.purple{color:var(--primary-light);}
+    .mrb-value.teal{color:var(--teal-light);}
+    .mrb-unit{font-size:0.78rem;color:var(--muted);margin-top:0.2rem;}
+    .btn-diag{display:flex;align-items:center;justify-content:center;gap:0.6rem;margin-top:1.5rem;padding:0.9rem 2rem;background:linear-gradient(135deg,#1aaa8c,#158c73);border:none;border-radius:12px;color:#fff;font-family:'Poppins',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:0 4px 16px rgba(26,170,140,0.4);transition:transform 0.2s,box-shadow 0.2s;}
+    .btn-diag:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(26,170,140,0.55);}
+    .btn-new{display:inline-flex;align-items:center;gap:0.5rem;margin-top:0.75rem;padding:0.6rem 1.2rem;background:var(--card2);border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:0.82rem;cursor:pointer;transition:all 0.2s;font-family:'Inter',sans-serif;}
+    .btn-new:hover{border-color:var(--primary-light);color:var(--primary-light);}
+    .err-msg{font-size:0.72rem;color:var(--danger);margin-top:0.2rem;display:none;}
+    .err-msg.on{display:block;}
+    input.err{border-color:var(--danger)!important;}
+    select.err{border-color:var(--danger)!important;}
+    .badge-imc{display:inline-flex;align-items:center;gap:0.4rem;padding:0.3rem 0.75rem;border-radius:20px;font-size:0.78rem;font-weight:600;margin-top:0.4rem;}
+    .imc-insuffisant{background:rgba(224,92,106,0.15);color:#fca5a5;border:1px solid rgba(224,92,106,0.3);}
+    .imc-normal{background:rgba(26,170,140,0.15);color:#6ee7b7;border:1px solid rgba(26,170,140,0.3);}
+    .imc-surpoids{background:rgba(224,123,42,0.15);color:#fcd34d;border:1px solid rgba(224,123,42,0.3);}
+    .imc-obesite{background:rgba(224,92,106,0.15);color:#f87171;border:1px solid rgba(224,92,106,0.3);}
+    @media(max-width:640px){main{padding:0 1rem 2rem;margin-top:1rem;}.card{padding:1.25rem;}.form-grid,.form-grid.three{grid-template-columns:1fr;}.ps-grid{grid-template-columns:1fr 1fr;}.med-results{grid-template-columns:1fr;}.calendar-grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+  <div>
+    <h1>PremaKNN</h1>
+    <p>Inscription &amp; Évaluation obstétricale</p>
+  </div>
+  <nav>
+    <a href="{{ url_for('index') }}">Accueil</a>
+    {% if session.get('patient_id') %}
+    <a href="{{ url_for('profil') }}">Profil Patiente</a>
+    <a href="{{ url_for('questionnaire') }}">Diagnostic</a>
+    <a href="{{ url_for('evaluation') }}">Évaluation</a>
+    
+    <a href="{{ url_for('logout') }}" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(239,68,68,0.3); text-decoration:none;">Déconnexion</a>
+    {% endif %}
+  </nav>
+</header>
+
+<main>
+  <!-- FORMULAIRE DE CONNEXION -->
+  <div class="card" id="loginFormContainer" style="max-width:600px; margin:0 auto; display:block; padding:3rem 2rem;">
+    <h2 style="font-size:2rem; margin-bottom:2.5rem; text-align:center;">Espace Connexion</h2>
+    <form id="loginForm" autocomplete="off">
+      <div class="form-group" style="margin-bottom:1.5rem;">
+        <label for="loginNom" style="margin-bottom:0.5rem; display:block;">Nom <span class="req">*</span></label>
+        <input type="text" id="loginNom" required style="padding:1rem; font-size:1.05rem;" />
+      </div>
+      <div class="form-group" style="margin-bottom:1.5rem;">
+        <label for="loginPrenom" style="margin-bottom:0.5rem; display:block;">Prénom <span class="req">*</span></label>
+        <input type="text" id="loginPrenom" required style="padding:1rem; font-size:1.05rem;" />
+      </div>
+      <div class="form-group" style="margin-bottom:2rem;">
+        <label for="loginDn" style="margin-bottom:0.5rem; display:block;">Date de naissance <span class="req">*</span></label>
+        <input type="date" id="loginDn" required style="padding:1rem; font-size:1.05rem;" />
+      </div>
+      <div id="loginError" style="color:var(--danger); font-size:0.95rem; padding:0.5rem; margin-bottom:1rem; text-align:center;"></div>
+      <button type="submit" class="btn-submit" style="margin-top:1rem; background:#1a5fa0; font-size:1.1rem; padding:1rem; width:100%;">
+        Se connecter
+      </button>
+      
+      <div style="margin-top:3rem; text-align:center; padding-top:2rem; border-top:1px solid var(--border);">
+        <p style="margin-bottom:1.2rem; color:var(--text-muted); font-size:1.1rem;">Nouvelle patiente ?</p>
+        <button type="button" class="btn btn-primary" id="btn-show-register" style="width:100%; background:#1a5fa0; color:#fff; font-size:1.1rem; font-weight:800; padding:1.2rem; border:none; box-shadow:0 8px 24px rgba(42,126,200,0.4); text-transform:uppercase; letter-spacing:1px; border-radius:12px;">
+          Créer un profil Patient
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- FORMULAIRE D'INSCRIPTION -->
+  <div id="registerFormContainer" style="display:none;">
+    <div style="text-align:center; margin-bottom:3rem;">
+      <button type="button" class="btn btn-primary" id="btn-show-login" style="background:#1a5fa0; border:none; color:white; font-size:1.1rem; font-weight:800; padding:1rem 2.5rem; box-shadow:0 8px 24px rgba(26,170,140,0.4); text-transform:uppercase; letter-spacing:1px; border-radius:12px;">
+        Retour à la connexion
+      </button>
+    </div>
+    
+    <!-- STEPS -->
+    <div class="steps" id="stepsBar">
+      <div class="step active" id="stp1"><div class="step-num">1</div><span>Identité</span></div>
+      <div class="step-line" id="ln1"></div>
+      <div class="step" id="stp2"><div class="step-num">2</div><span>Mesures</span></div>
+      <div class="step-line" id="ln2"></div>
+      <div class="step" id="stp3"><div class="step-num">3</div><span>Grossesse</span></div>
+      <div class="step-line" id="ln3"></div>
+      <div class="step" id="stp4"><div class="step-num">4</div><span>Antécédents</span></div>
+      <div class="step-line" id="ln4"></div>
+      <div class="step" id="stp5"><div class="step-num">5</div><span>Résultat</span></div>
+    </div>
+
+    <form id="inscriptionForm" novalidate autocomplete="off">
+
+    <!-- ═══ SECTION 1 : IDENTITÉ ═══ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon purple"></div>
+        <div><h2>Informations personnelles</h2><p>Coordonnées et identité de la patiente</p></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="nom">Nom <span class="req">*</span></label>
+          <input type="text" id="nom" name="nom" placeholder="ex: Benali" required/>
+          <span class="err-msg" id="err-nom">Veuillez saisir votre nom.</span>
+        </div>
+        <div class="form-group">
+          <label for="prenom">Prénom <span class="req">*</span></label>
+          <input type="text" id="prenom" name="prenom" placeholder="ex: Fatima" required/>
+          <span class="err-msg" id="err-prenom">Veuillez saisir votre prénom.</span>
+        </div>
+        <div class="form-group">
+          <label for="dateNaissance">Date de naissance <span class="req">*</span></label>
+          <input type="date" id="dateNaissance" name="dateNaissance" required/>
+          <span class="err-msg" id="err-dn">Date de naissance requise.</span>
+        </div>
+        <div class="form-group">
+          <label for="telephone">Téléphone <span class="req">*</span></label>
+          <input type="tel" id="telephone" name="telephone" placeholder="ex: 0551234567" maxlength="10" required/>
+          <span class="err-msg" id="err-tel">Numéro de téléphone invalide.</span>
+        </div>
+        <div class="form-group col-full">
+          <label for="adresse">Adresse <span class="req">*</span></label>
+          <input type="text" id="adresse" name="adresse" placeholder="ex: 12 Rue des Roses, Alger" required/>
+          <span class="err-msg" id="err-adr">Veuillez saisir votre adresse.</span>
+        </div>
+        <!-- Groupe sanguin -->
+        <div class="form-group">
+          <label for="groupeSanguin">Groupe sanguin de la mère <span class="req">*</span></label>
+          <div class="blood-row">
+            <select id="groupeSanguin" name="groupeSanguin" required>
+              <option value="" disabled selected>— Groupe —</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="AB">AB</option>
+              <option value="O">O</option>
+            </select>
+            <select id="rhesus" name="rhesus" required>
+              <option value="" disabled selected>Rh</option>
+              <option value="+">Rh +</option>
+              <option value="-">Rh −</option>
+            </select>
+          </div>
+          <span class="err-msg" id="err-sang">Groupe sanguin requis.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 2 : MESURES ANTHROPOMÉTRIQUES ═══ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon amber"></div>
+        <div><h2>Mesures corporelles</h2><p>Poids et taille pour le calcul de l'IMC</p></div>
+      </div>
+      <div class="form-grid three">
+        <div class="form-group">
+          <label for="poids">Poids <span class="req">*</span></label>
+          <input type="number" id="poids" name="poids" min="30" max="200" step="0.1" placeholder="ex: 65"/>
+          <span class="hint">kilogrammes (kg)</span>
+        </div>
+        <div class="form-group">
+          <label for="taille">Taille <span class="req">*</span></label>
+          <input type="number" id="taille" name="taille" min="100" max="220" step="0.5" placeholder="ex: 165"/>
+          <span class="hint">centimètres (cm)</span>
+        </div>
+        <div class="form-group">
+          <label>IMC calculé</label>
+          <div class="imc-display" id="imcDisplay">—</div>
+          <span id="imcBadge"></span>
+        </div>
+      </div>
+      <input type="hidden" id="imcValeur" name="imcValeur" value=""/>
+      <input type="hidden" id="imcType" name="imcType" value="normal"/>
+    </div>
+
+    <!-- ═══ SECTION 3 : GROSSESSE ═══ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon pink"></div>
+        <div><h2>Informations obstétricales</h2><p>Date des dernières règles et grossesse actuelle</p></div>
+      </div>
+      <div class="form-grid full">
+        <div class="form-group">
+          <label for="ddr">Date des Dernières Règles (DDR) <span class="req">*</span></label>
+          <input type="date" id="ddr" name="ddr" required/>
+          <p class="hint">Utilisée pour calculer l'Âge Gestationnel et la Date Prévue d'Accouchement</p>
+          <span class="err-msg" id="err-ddr">La DDR est obligatoire.</span>
+        </div>
+      </div>
+      <!-- Aperçu AG/DPA en temps réel -->
+      <div class="ag-preview" id="agPreview">
+        <div class="ag-preview-title">Aperçu en temps réel</div>
+        <div class="ag-preview-row">
+          <div><span class="lbl">Âge Gestationnel : </span><span class="val purple" id="agLive"></span></div>
+          <div><span class="lbl">DPA estimée : </span><span class="val teal" id="dpaLive"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 4 : ANTÉCÉDENTS OBSTÉTRICAUX ═══ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon teal"></div>
+        <div><h2>Antécédents obstétricaux</h2><p>Historique des grossesses et accouchements</p></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="nbGrossesses">Nombre de grossesses <span class="req">*</span></label>
+          <input type="number" id="nbGrossesses" name="nbGrossesses" min="0" max="20" required placeholder="ex: 2" />
+          <span class="err-msg" id="err-grossesses">Veuillez indiquer le nombre de grossesses.</span>
+        </div>
+        <div class="form-group">
+          <label for="nbEnfantsVivants">Nombre d'enfants vivants <span class="req">*</span></label>
+          <input type="number" id="nbEnfantsVivants" name="nbEnfantsVivants" min="0" max="20" required placeholder="ex: 1" />
+          <span class="err-msg" id="err-enfants">Veuillez indiquer le nombre d'enfants vivants.</span>
+        </div>
+      </div>
+      <!-- Détail accouchements -->
+      <div class="children-block" id="childrenDetail">
+        <div style="font-size:0.82rem;font-weight:600;color:var(--teal-light);margin-bottom:1rem;">Détails des grossesses / accouchements précédents</div>
+        <div class="form-grid three">
+          <div class="form-group">
+            <label for="accNormalBasse">Voie basse (Normal)</label>
+            <input type="number" id="accNormalBasse" name="accNormalBasse" min="0" max="20" placeholder="ex: 1"/>
+          </div>
+          <div class="form-group">
+            <label for="accPrematureBasse">Voie basse (Prématuré)</label>
+            <input type="number" id="accPrematureBasse" name="accPrematureBasse" min="0" max="20" placeholder="ex: 0"/>
+          </div>
+          <div class="form-group">
+            <label for="accCesarienne">Césarienne</label>
+            <input type="number" id="accCesarienne" name="accCesarienne" min="0" max="20" placeholder="ex: 0"/>
+          </div>
+          <div class="form-group">
+            <label for="avoPrecoce">Avortement (Précoce)</label>
+            <input type="number" id="avoPrecoce" name="avoPrecoce" min="0" max="20" placeholder="ex: 0"/>
+          </div>
+          <div class="form-group">
+            <label for="avoTardif">Avortement (Tardif)</label>
+            <input type="number" id="avoTardif" name="avoTardif" min="0" max="20" placeholder="ex: 0"/>
+          </div>
+          <div class="form-group">
+            <label>Total (vérification)</label>
+            <input type="text" id="totalVerif" readonly/>
+            <span class="hint" id="totalHint">Doit correspondre au nb de grossesses</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 5 : ANTÉCÉDENTS MÉDICAUX ═══ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon red"></div>
+        <div><h2>Antécédents médicaux personnels</h2><p>Pathologies et facteurs de risque</p></div>
+      </div>
+
+      <!-- Diabète -->
+      <div style="margin-bottom:1rem;">
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="lbl">Diabète</span>
+            <span class="sub">La patiente est-elle diabétique ?</span>
+          </div>
+          <label class="sw"><input type="checkbox" id="toggleDiabete" name="diabeteOui"/><span class="sl"></span></label>
+        </div>
+        <div class="sub-block" id="diabeteFields">
+          <div class="form-group">
+            <label for="typeDiabete">Type de diabète <span class="req">*</span></label>
+            <select id="typeDiabete" name="typeDiabete">
+              <option value="" disabled selected>— Sélectionner le type —</option>
+              <option value="type1">Diabète Type 1</option>
+              <option value="type2">Diabète Type 2</option>
+              <option value="gestationnel">Diabète Gestationnel</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Antécédents Personnels (AP) -->
+      <div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="lbl">Antécédents Personnels (AP)</span>
+            <span class="sub">Maladie chronique (cardiaque, rénale, épilepsie, etc.)</span>
+          </div>
+          <label class="sw"><input type="checkbox" id="toggleAP" name="apOui"/><span class="sl"></span></label>
+        </div>
+        <div class="sub-block" id="apFields">
+          <div class="form-group">
+            <label for="apDetail">Préciser la pathologie <span class="opt">Optionnel</span></label>
+            <input type="text" id="apDetail" name="apDetail" placeholder="ex: Cardiopathie, Épilepsie, Insuffisance rénale..."/>
+          </div>
+          <div class="form-grid" style="margin-top:0.75rem;">
+            <div class="form-group">
+              <label for="apType">Catégorie</label>
+              <select id="apType" name="apType">
+                <option value="" disabled selected>— Catégorie —</option>
+                <option value="hta">HTA (Hypertension artérielle)</option>
+                <option value="cardiaque">Maladie cardiaque</option>
+                <option value="renale">Maladie rénale</option>
+                <option value="epilepsie">Épilepsie</option>
+                <option value="respiratoire">Maladie respiratoire</option>
+                <option value="thyroide">Maladie thyroïdienne</option>
+                <option value="hematologique">Maladie hématologique</option>
+                <option value="autre">Autre</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn-submit" id="submitBtn">
+      Créer le compte &amp; Calculer
+    </button>
+  </form>
+  </div> <!-- Fin registerFormContainer -->
+
+
+
+</main>
+
+<script>
+/* DOM refs */
+const form       = document.getElementById('inscriptionForm');
+const ddrInput   = document.getElementById('ddr');
+const nbGrossesses = document.getElementById('nbGrossesses');
+const nbEnfantsVivants = document.getElementById('nbEnfantsVivants');
+const accNormalBasse = document.getElementById('accNormalBasse');
+const accPrematureBasse = document.getElementById('accPrematureBasse');
+const accCesar   = document.getElementById('accCesarienne');
+const avoPrecoce = document.getElementById('avoPrecoce');
+const avoTardif  = document.getElementById('avoTardif');
+const totalVerif = document.getElementById('totalVerif');
+const agPreview  = document.getElementById('agPreview');
+const agLive     = document.getElementById('agLive');
+const dpaLive    = document.getElementById('dpaLive');
+
+/* Logic Connexion/Inscription Switch */
+const btnLogin = document.getElementById('btn-show-login');
+const btnRegister = document.getElementById('btn-show-register');
+const loginContainer = document.getElementById('loginFormContainer');
+const registerContainer = document.getElementById('registerFormContainer');
+
+btnLogin.addEventListener('click', () => {
+  loginContainer.style.display = 'block';
+  registerContainer.style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+btnRegister.addEventListener('click', () => {
+  loginContainer.style.display = 'none';
+  registerContainer.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* Connexion */
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const nom = document.getElementById('loginNom').value;
+  const prenom = document.getElementById('loginPrenom').value;
+  const dn = document.getElementById('loginDn').value;
+  const loginError = document.getElementById('loginError');
+  loginError.textContent = '';
+  
+  fetch('/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nom, prenom, dn })
+  }).then(r => r.json()).then(data => {
+    if (data.status === 'ok') {
+      window.location.href = '/profil';
+    } else {
+      loginError.textContent = data.message;
+    }
+  }).catch(() => {
+    loginError.textContent = 'Erreur de connexion au serveur.';
+  });
+});
+
+/* Calculs AG / DPA */
+function calcAG(ddrStr) {
+  if (!ddrStr) return null;
+  const ddr = new Date(ddrStr), now = new Date();
+  const diffMs = now - ddr;
+  if (diffMs < 0) return null;
+  const diffDays = Math.floor(diffMs / 86400000);
+  return { semaines: Math.floor(diffDays / 7), jours: diffDays % 7, totalDays: diffDays };
+}
+function calcDPA(ddrStr) {
+  if (!ddrStr) return null;
+  return new Date(new Date(ddrStr).getTime() + 280 * 86400000);
+}
+function fmtAG(ag) {
+  if (!ag) return '—';
+  let s = ag.semaines > 0 ? `${ag.semaines} Semaine${ag.semaines > 1 ? 's' : ''}` : '';
+  let j = ag.jours > 0   ? `${ag.jours} Jour${ag.jours > 1 ? 's' : ''}`           : '';
+  return [s, j].filter(Boolean).join(' ') || '0 Semaine';
+}
+function fmtDateShort(d) {
+  return d.toLocaleDateString('fr-DZ', { day:'2-digit', month:'2-digit', year:'numeric' });
+}
+function fmtDateLong(d) {
+  return d.toLocaleDateString('fr-DZ', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+function addDays(base, days) {
+  return new Date(new Date(base).getTime() + days * 86400000);
+}
+
+/* Aperçu DDR en temps réel */
+ddrInput.addEventListener('change', function() {
+  const ag = calcAG(this.value), dpa = calcDPA(this.value);
+  if (ag && ag.semaines >= 0) {
+    if (ag.semaines > 42) {
+      agPreview.style.display = 'block';
+      agLive.innerHTML  = `<span style="color:#ef4444;font-weight:bold;">Grossesse terminée (> 42 SA).</span>`;
+      dpaLive.textContent = "—";
+    } else {
+      agPreview.style.display = 'block';
+      agLive.textContent  = fmtAG(ag);
+      dpaLive.textContent = fmtDateShort(dpa);
+    }
+  } else {
+    agPreview.style.display = 'none';
+  }
+});
+
+/* IMC auto-calcul */
+function calcIMC() {
+  const p = parseFloat(document.getElementById('poids').value);
+  const t = parseFloat(document.getElementById('taille').value);
+  if (!p || !t || t <= 0) {
+    document.getElementById('imcDisplay').textContent = '—';
+    document.getElementById('imcBadge').innerHTML = '';
+    document.getElementById('imcValeur').value = '';
+    document.getElementById('imcType').value = 'normal';
+    return;
+  }
+  const tm = t / 100;
+  const imc = p / (tm * tm);
+  document.getElementById('imcValeur').value = imc.toFixed(1);
+  document.getElementById('imcDisplay').textContent = imc.toFixed(1) + ' kg/m²';
+  let type, cls, label;
+  if (imc < 18.5) { type = 'insuffisant'; cls = 'imc-insuffisant'; label = 'Insuffisance pondérale'; }
+  else if (imc < 25) { type = 'normal'; cls = 'imc-normal'; label = 'IMC Normal'; }
+  else if (imc < 30) { type = 'surpoids'; cls = 'imc-surpoids'; label = 'Surpoids'; }
+  else { type = 'obesite'; cls = 'imc-obesite'; label = 'Obésité'; }
+  document.getElementById('imcType').value = type;
+  document.getElementById('imcBadge').innerHTML = `<span class="badge-imc ${cls}">${label}</span>`;
+}
+document.getElementById('poids').addEventListener('input', calcIMC);
+document.getElementById('taille').addEventListener('input', calcIMC);
+
+/* Enfants & Grossesses */
+nbGrossesses.addEventListener('input', function() {
+  const n = parseInt(this.value) || 0;
+  document.getElementById('childrenDetail').style.display = n > 0 ? 'block' : 'none';
+  if (n === 0) totalVerif.value = '';
+  updateTotal();
+});
+[nbGrossesses, accNormalBasse, accPrematureBasse, accCesar, avoPrecoce, avoTardif].forEach(el => {
+  if (el) el.addEventListener('input', updateTotal);
+});
+function updateTotal() {
+  const n = parseInt(nbGrossesses.value) || 0;
+  const aN = parseInt(accNormalBasse.value) || 0;
+  const aP = parseInt(accPrematureBasse.value) || 0;
+  const c = parseInt(accCesar.value)  || 0;
+  const avP = parseInt(avoPrecoce.value) || 0;
+  const avT = parseInt(avoTardif.value) || 0;
+  const t = aN + aP + c + avP + avT;
+  totalVerif.value = t === 0 ? '' : `${t} au total`;
+  const hint = document.getElementById('totalHint');
+  if (n > 0 && t !== n) { totalVerif.style.color = '#ef4444'; hint.textContent = `Total ${t} ≠ ${n}`; hint.style.color='#ef4444'; }
+  else if (n > 0 && t === n) { totalVerif.style.color = '#10b981'; hint.textContent = 'Correspond'; hint.style.color='#10b981'; }
+}
+
+/* Toggles */
+document.getElementById('toggleDiabete').addEventListener('change', function() {
+  document.getElementById('diabeteFields').classList.toggle('visible', this.checked);
+});
+document.getElementById('toggleAP').addEventListener('change', function() {
+  document.getElementById('apFields').classList.toggle('visible', this.checked);
+});
+
+/* Validation */
+function setErr(id, msgId, show) {
+  const el = document.getElementById(id), msg = document.getElementById(msgId);
+  if (show) { el?.classList.add('err'); msg?.classList.add('on'); }
+  else { el?.classList.remove('err'); msg?.classList.remove('on'); }
+  return !show;
+}
+function validateForm() {
+  let ok = true;
+  if (!document.getElementById('nom').value.trim())     ok = setErr('nom','err-nom',true) && ok;
+  if (!document.getElementById('prenom').value.trim())  ok = setErr('prenom','err-prenom',true) && ok;
+  if (!document.getElementById('dateNaissance').value)  ok = setErr('dateNaissance','err-dn',true) && ok;
+  if (!/^(0|\+213)[0-9]{8,9}$/.test(document.getElementById('telephone').value.replace(/\s/g,'')))
+                                                         ok = setErr('telephone','err-tel',true) && ok;
+  if (!document.getElementById('adresse').value.trim()) ok = setErr('adresse','err-adr',true) && ok;
+  if (!document.getElementById('groupeSanguin').value || !document.getElementById('rhesus').value)
+                                                         ok = setErr('groupeSanguin','err-sang',true) && ok;
+  if (!ddrInput.value) {
+    document.getElementById('err-ddr').textContent = "La DDR est obligatoire.";
+    ok = setErr('ddr','err-ddr',true) && ok;
+  } else {
+    const ag = calcAG(ddrInput.value);
+    if (ag && ag.semaines > 42) {
+      document.getElementById('err-ddr').textContent = "Grossesse terminée (> 42 SA). Vérifiez la date.";
+      ok = setErr('ddr','err-ddr',true) && ok;
+    } else {
+      setErr('ddr','err-ddr',false);
+    }
+  }
+
+  if (!nbGrossesses.value) {
+    document.getElementById('err-grossesses').textContent = "Veuillez indiquer le nombre de grossesses.";
+    ok = setErr('nbGrossesses','err-grossesses',true) && ok;
+  } else {
+    const nbG = parseInt(nbGrossesses.value) || 0;
+    if (nbG > 0) {
+      const aN = parseInt(accNormalBasse.value) || 0;
+      const aP = parseInt(accPrematureBasse.value) || 0;
+      const c = parseInt(accCesar.value) || 0;
+      const avP = parseInt(avoPrecoce.value) || 0;
+      const avT = parseInt(avoTardif.value) || 0;
+      if (aN + aP + c + avP + avT !== nbG) {
+        document.getElementById('err-grossesses').textContent = "Total détails ≠ nombre de grossesses.";
+        ok = setErr('nbGrossesses','err-grossesses',true) && ok;
+      } else {
+        setErr('nbGrossesses','err-grossesses',false);
+      }
+    } else {
+      setErr('nbGrossesses','err-grossesses',false);
+    }
+  }
+
+  if (!nbEnfantsVivants.value)                           ok = setErr('nbEnfantsVivants','err-enfants',true) && ok;
+  return ok;
+}
+
+/* Soumission */
+form.addEventListener('submit', function(e) {
+  e.preventDefault();
+  if (!validateForm()) {
+    form.querySelector('.err')?.scrollIntoView({ behavior:'smooth', block:'center' });
+    return;
+  }
+
+  // Collecte données
+  const nom      = document.getElementById('nom').value.trim();
+  const prenom   = document.getElementById('prenom').value.trim();
+  const dn       = document.getElementById('dateNaissance').value;
+  const tel      = document.getElementById('telephone').value.trim();
+  const adr      = document.getElementById('adresse').value.trim();
+  const gs       = document.getElementById('groupeSanguin').value;
+  const rh       = document.getElementById('rhesus').value;
+  const poids    = document.getElementById('poids').value;
+  const taille   = document.getElementById('taille').value;
+  const imcVal   = document.getElementById('imcValeur').value;
+  const imcType  = document.getElementById('imcType').value;
+  const ddrVal   = ddrInput.value;
+  const nbGross  = parseInt(nbGrossesses.value) || 0;
+  const nbEnf    = parseInt(nbEnfantsVivants.value) || 0;
+  const normal   = parseInt(accNormalBasse.value) || 0;
+  const prematu  = parseInt(accPrematureBasse.value) || 0;
+  const cesar    = parseInt(accCesar.value)  || 0;
+  const nbAvoP   = parseInt(avoPrecoce.value) || 0;
+  const nbAvoT   = parseInt(avoTardif.value) || 0;
+  const nbAvo    = nbAvoP + nbAvoT;
+  const hasAvo   = nbAvo > 0;
+  const diabete  = document.getElementById('toggleDiabete').checked;
+  const typeDiab = document.getElementById('typeDiabete').value;
+  const apOui    = document.getElementById('toggleAP').checked;
+  const apDetail = document.getElementById('apDetail').value.trim();
+  const apType   = document.getElementById('apType').value;
+
+  // Calculs
+  const ag  = calcAG(ddrVal);
+  const dpa = calcDPA(ddrVal);
+  const dnDate = new Date(dn);
+  const agePat = Math.floor((new Date() - dnDate) / (365.25 * 86400000));
+
+  // G1/G5/GG calculés
+  const g1 = nbGross === 0 ? 1 : 0;   // Primigeste
+  const g5 = nbGross >= 4 ? 1 : 0;    // 5ème grossesse ou +
+  const gg = nbGross >= 4 ? 1 : 0;
+
+  // IMC type → flags modèle
+  const imcInsuff  = imcType === 'insuffisant' ? 1 : 0;
+  const imcNormal  = (imcType === 'normal' || imcType === 'surpoids') ? 1 : 0;
+  const imcObesite = imcType === 'obesite' ? 1 : 0;
+
+  // Antécédent AP avortement
+  const ancdapabrt = (hasAvo && nbAvo > 0) ? 1 : 0;
+
+  const patientData = {
+    nom, prenom, dn, tel, adr, gs, rh,
+    poids, taille, imcVal, imcType, imcInsuff, imcNormal, imcObesite,
+    ddr: ddrVal, nbGross, nbEnf, normal, prematu, cesar, hasAvo, nbAvo, nbAvoP, nbAvoT,
+    diabete, typeDiab, apOui, apDetail, apType,
+    age: agePat, g1, g5, gg, ancdapabrt,
+    agSemaines: ag ? ag.semaines : 0,
+    agJours: ag ? ag.jours : 0,
+  };
+
+  // Sauvegarde DB
+  fetch('/inscription/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patientData)
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.status === 'ok') {
+      // Redirection vers profil
+      window.location.href = '/profil';
+    } else {
+      alert("Erreur lors de l'inscription.");
+    }
+  });
+});
+
+/* Nouvelle patiente */
+// Pas besoin de bouton, page rechargée
+// Juste au cas où:
+document.getElementById('newPatientBtn')?.addEventListener('click', function() {
+  form.reset();
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+
+/* Steps indicator */
+function updateSteps(active) {
+  for (let i = 1; i <= 5; i++) {
+    const stp = document.getElementById('stp' + i);
+    const ln  = document.getElementById('ln'  + i);
+    stp.classList.remove('active','done');
+    if (i < active) stp.classList.add('done');
+    else if (i === active) stp.classList.add('active');
+    if (ln) { ln.classList.remove('done'); if (i < active) ln.classList.add('done'); }
+  }
+}
+</script>
+</body>
+</html>

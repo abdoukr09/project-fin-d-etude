@@ -1,0 +1,55 @@
+============================================================
+  RAPPORT D'ÉVALUATION — Modèle k-NN Corrigé
+  Pipeline sans data leakage
+============================================================
+
+DONNÉES
+  Fichier CSV      : /Users/abdoukrimi/Projet-Fin-d-Etude-main/Bd_Pfe.csv
+  Total patientes  : 410
+  AP (Oui=1)       : 296  (72.2%)
+  Non AP (Non=0)   : 114  (27.8%)
+
+PIPELINE ML
+  1. Encodage : Oui/Non→0/1, longeurecol ordinal, Age/Lc float
+  2. Split stratifié : Train 328 | Test 82
+  3. StandardScaler fitté sur X_train uniquement
+  4. SMOTE sur X_train_scaled uniquement → 474 exemples
+  5. GridSearchCV StratifiedKFold(5) scoring=F1
+
+MEILLEURS HYPERPARAMÈTRES (GridSearchCV)
+  n_neighbors (k) : 17
+  metric          : manhattan
+  weights         : distance
+  F1 CV interne   : 0.7543
+
+MÉTRIQUES (jeu de test — jamais vu pendant l'entraînement)
+  Accuracy       : 0.7927  (79.3%)
+  Précision (AP) : 0.8750  (87.5%)
+  Recall    (AP) : 0.8305  (83.1%)  ← CRITIQUE
+  F1-score  (AP) : 0.8522  (85.2%)
+  AUC-ROC        : 0.7727
+
+MATRICE DE CONFUSION
+  Vrais Négatifs (TN) : 16  (Non AP prédit Non AP)
+  Faux Positifs  (FP) : 7  (Non AP prédit AP)
+  Faux Négatifs  (FN) : 10  (AP manqués ← DANGER)
+  Vrais Positifs (TP) : 49  (AP prédit AP)
+
+VALIDATION CROISÉE 5-FOLD (données complètes)
+  F1       : 0.8355 ± 0.0188
+  Accuracy : 0.7415 ± 0.0236
+  Recall   : 0.9121 ± 0.0448
+
+RAPPORT DE CLASSIFICATION COMPLET
+              precision    recall  f1-score   support
+
+      Non AP       0.62      0.70      0.65        23
+          AP       0.88      0.83      0.85        59
+
+    accuracy                           0.79        82
+   macro avg       0.75      0.76      0.75        82
+weighted avg       0.80      0.79      0.80        82
+
+Matrice de confusion :
+[[16  7]
+ [10 49]]

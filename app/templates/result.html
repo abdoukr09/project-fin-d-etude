@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PremaKNN — Résultat du diagnostic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+      <span class="logo-text">PremaKNN</span>
+    </div>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" class="nav-link">Accueil</a>
+      <a href="{{ url_for('questionnaire') }}" class="nav-link">Diagnostic</a>
+      <a href="{{ url_for('evaluation') }}" class="nav-link">Évaluation</a>
+      <a href="{{ url_for('logout') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(239,68,68,0.3); text-decoration:none;">
+        Déconnexion
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+  <div class="container">
+
+    <div class="page-header">
+      <h1 class="page-title">Résultat du diagnostic</h1>
+      <p class="page-subtitle">Analyse k-NN + évaluation clinique complétée — voici le résultat.</p>
+    </div>
+
+    <!-- CARTE RÉSULTAT PRINCIPAL -->
+    <div class="result-main-card {{ 'result-positive' if result.classe == 1 else 'result-negative' }}">
+      <div class="result-icon-big"></div>
+      <div class="result-verdict">
+        {% if result.classe == 1 %}
+        <h2 class="verdict-title danger">Risque d'accouchement prématuré détecté</h2>
+        <p class="verdict-sub">Le modèle et l'évaluation clinique indiquent un risque significatif</p>
+        {% else %}
+        <h2 class="verdict-title safe">Pas de risque significatif détecté</h2>
+        <p class="verdict-sub">Le modèle et l'évaluation clinique n'indiquent pas de risque majeur</p>
+        {% endif %}
+      </div>
+
+      <!-- JAUGE DE PROBABILITÉ FINALE -->
+      <div class="prob-section">
+        <div class="prob-label">Risque global d'accouchement prématuré</div>
+        <div class="prob-gauge-wrap">
+          <div class="prob-gauge">
+            <div class="prob-fill {{ 'fill-danger' if result.probabilite >= 50 else 'fill-warning' if result.probabilite >= 25 else 'fill-safe' }}"
+                 style="width: {{ result.probabilite }}%;"
+                 data-value="{{ result.probabilite }}">
+            </div>
+          </div>
+          <div class="prob-value {{ 'text-danger' if result.probabilite >= 50 else 'text-warning' if result.probabilite >= 25 else 'text-safe' }}">
+            {{ result.probabilite }}%
+          </div>
+        </div>
+        <div class="prob-scale">
+          <span>0%</span>
+          <span>25%</span>
+          <span class="prob-threshold">50%</span>
+          <span>75%</span>
+          <span>100%</span>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- FACTEURS DE RISQUE ACTIFS -->
+    {% if result.risque_clinique and result.risque_clinique.factors %}
+    <div class="recap-section" style="margin-top:1.5rem;">
+      <h3 class="recap-title">Facteurs de risque identifiés ({{ result.risque_clinique.n_factors }})</h3>
+      <div class="recap-grid">
+        {% for name, severity in result.risque_clinique.factors %}
+        <div class="recap-item">
+          <span class="recap-key">
+            {{ name }}
+          </span>
+          <span class="recap-val {% if severity in ['x3.0', 'x2.0'] %}recap-oui{% elif severity == 'x0.5' %}recap-non{% else %}recap-warning{% endif %}">
+            {{ severity }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- DÉTAILS K-NN -->
+    <div class="details-grid" style="margin-top:1.5rem;">
+      <div class="detail-card detail-k">
+        <div class="detail-icon"></div>
+        <div class="detail-content">
+          <div class="detail-value">{{ result.k }}</div>
+          <div class="detail-label">Voisins analysés (k)</div>
+        </div>
+      </div>
+      <div class="detail-card detail-ap">
+        <div class="detail-icon"></div>
+        <div class="detail-content">
+          <div class="detail-value">{{ result.voisins_ap }}</div>
+          <div class="detail-label">Voisins AP (prématuré)</div>
+        </div>
+      </div>
+      <div class="detail-card detail-non-ap">
+        <div class="detail-icon"></div>
+        <div class="detail-content">
+          <div class="detail-value">{{ result.voisins_non_ap }}</div>
+          <div class="detail-label">Voisins Non AP (terme)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISUALISATION DES VOISINS -->
+    <div class="neighbors-viz">
+      <h3 class="viz-title">Répartition des k voisins les plus proches</h3>
+      <div class="neighbors-dots">
+        {% for i in range(result.voisins_ap) %}
+        <div class="dot dot-ap" title="Voisin AP"></div>
+        {% endfor %}
+        {% for i in range(result.voisins_non_ap) %}
+        <div class="dot dot-non-ap" title="Voisin Non AP"></div>
+        {% endfor %}
+      </div>
+      <div class="neighbors-legend">
+        <span class="legend-item"><span class="dot dot-ap small"></span> Accouchement prématuré ({{ result.voisins_ap }})</span>
+        <span class="legend-item"><span class="dot dot-non-ap small"></span> Accouchement à terme ({{ result.voisins_non_ap }})</span>
+      </div>
+    </div>
+
+    <!-- RÉCAPITULATIF DES DONNÉES SAISIES -->
+    <div class="recap-section">
+      <h3 class="recap-title">Récapitulatif des données saisies</h3>
+      <div class="recap-grid">
+        {% set labels = {
+          'Annemie': 'Anémie',
+          'IGU': 'IGU',
+          'Diabete': 'Diabète',
+          'longeurecol': 'Longueur du col',
+          'AgeMoins20ans': 'Âge < 20 ans',
+          'AgePlus35ans': 'Âge > 35 ans',
+          'Age': 'Âge',
+          'Lc': 'Lc (mm)',
+          'IMCinsuffisant': 'IMC insuff.',
+          'IMCnormal': 'IMC normal',
+          'IMCobesite': 'IMC obésité',
+
+          'ANCDAPABRT': 'ANCDAPABRT',
+          'ANCDAP': 'ANCDAP',
+          'G1': 'G1',
+          'G5': 'G5',
+          'GG': 'GG (Jumeaux)',
+        } %}
+        {% for key, label in labels.items() %}
+        {% if key in result.patient %}
+        <div class="recap-item">
+          <span class="recap-key">{{ label }}</span>
+          <span class="recap-val"
+            style="font-weight: 600; {% if result.patient[key] in [1, '1'] %}color: #2e7d32;{% elif result.patient[key] in [0, '0', 0.0] and key not in ['Age', 'Lc'] %}color: #c62828;{% endif %}">
+            {% if key in ['Age', 'Lc'] %}
+              {{ result.patient[key] }}
+            {% elif key == 'longeurecol' %}
+              {{ '&lt; 25 mm' if result.patient[key] == 0 else '&gt; 25 mm' }}
+            {% else %}
+              {{ 'Oui' if result.patient[key] == 1 else 'Non' }}
+            {% endif %}
+          </span>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- RECOMMANDATION -->
+    <div class="recommendation {{ 'rec-danger' if result.classe == 1 else 'rec-safe' }}">
+      <div class="rec-icon"></div>
+      <div class="rec-content">
+        <h4>Recommandation</h4>
+        {% if result.classe == 1 %}
+        <p>Un risque d'accouchement prématuré a été détecté. Il est recommandé de consulter un médecin spécialiste (gynécologue ou obstétricien) pour un suivi rapproché et des examens complémentaires.</p>
+        {% elif result.probabilite >= 25 %}
+        <p>Le risque détecté est modéré. Un suivi de grossesse régulier est conseillé, avec une attention particulière aux facteurs de risque identifiés ci-dessus.</p>
+        {% else %}
+        <p>Aucun risque significatif d'accouchement prématuré n'a été détecté sur la base de ces données. Continuez le suivi de grossesse régulier.</p>
+        {% endif %}
+        <p class="rec-disclaimer"><em>Ce résultat est une aide à la décision médicale et ne remplace pas le diagnostic d'un professionnel de santé.</em></p>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="result-actions">
+      <a href="{{ url_for('questionnaire') }}" class="btn btn-outline">
+        Nouveau diagnostic
+      </a>
+      <button onclick="window.print()" class="btn btn-secondary">
+        Imprimer le résultat
+      </button>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">
+        Accueil
+      </a>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p><strong>PremaKNN</strong> — Projet de Fin d'Études en Intelligence Artificielle Médicale</p>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/result.js') }}"></script>
+</body>
+</html>

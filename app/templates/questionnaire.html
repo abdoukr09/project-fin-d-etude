@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PremaKNN — Questionnaire médical</title>
+  <meta name="description" content="Saisie des données cliniques pour la prédiction d'accouchement prématuré."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+      <span class="logo-text">PremaKNN</span>
+    </div>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" class="nav-link">Accueil</a>
+      {% if session.get('patient_id') %}
+      <a href="{{ url_for('profil') }}" class="nav-link">Profil Patiente</a>
+      {% endif %}
+      <a href="{{ url_for('questionnaire') }}" class="nav-link active">Diagnostic</a>
+      <a href="{{ url_for('evaluation') }}" class="nav-link">Évaluation</a>
+      
+      {% if session.get('patient_id') %}
+      <a href="{{ url_for('logout') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(239,68,68,0.3); text-decoration:none;">
+        Déconnexion
+      </a>
+      {% else %}
+      <a href="{{ url_for('inscription') }}" class="nav-link" style="position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); outline: none; background:#10b981; color:white; border:none; border-radius:8px; font-weight:bold; padding:0.4rem 1rem; box-shadow:0 4px 12px rgba(16,185,129,0.3); text-decoration:none;">
+        Connexion et Inscription
+      </a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title">Diagnostic Prédictif</h1>
+      <p class="page-subtitle">Vérifiez les données pré-remplies et complétez les informations médicales récentes pour la prédiction k-NN.</p>
+    </div>
+
+    <!-- Bannière patiente inscrite -->
+    <div id="patient-banner" style="display:none;margin-bottom:1.5rem;padding:0.75rem 1rem;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:12px;font-size:0.95rem;color:#6ee7b7;text-align:center;font-weight:600;">
+      Utilisatrice active : <span id="patient-banner-name"></span>
+    </div>
+
+    <form id="diagForm" action="{{ url_for('predict') }}" method="POST" autocomplete="off">
+
+      <!-- DOMAINE 1 : ÂGE -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <span class="step-badge">1</span>
+          <div>
+            <h2>Âge de la patiente</h2>
+            <p>Pré-rempli depuis l'inscription</p>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="Age" class="form-label">Âge calculé</label>
+            <input type="number" id="Age" name="Age" class="form-input"
+                   min="15" max="55" value="28" required />
+          </div>
+        </div>
+        <div class="toggle-grid" style="margin-top:1rem;">
+          <div class="toggle-card" id="card-AgeMoins20ans">
+            <div class="toggle-info"><span class="toggle-icon"></span><div><div class="toggle-label">Âge &lt; 20 ans</div></div></div>
+            <span class="age-badge" id="badge-AgeMoins20ans">NON</span>
+            <input type="hidden" name="AgeMoins20ans" id="AgeMoins20ans" value="0"/>
+          </div>
+          <div class="toggle-card" id="card-AgeNormal">
+            <div class="toggle-info"><span class="toggle-icon"></span><div><div class="toggle-label">20 &lt; Âge &lt; 35 ans</div></div></div>
+            <span class="age-badge" id="badge-AgeNormal">NON</span>
+          </div>
+          <div class="toggle-card" id="card-AgePlus35ans">
+            <div class="toggle-info"><span class="toggle-icon"></span><div><div class="toggle-label">Âge &gt; 35 ans</div></div></div>
+            <span class="age-badge" id="badge-AgePlus35ans">NON</span>
+            <input type="hidden" name="AgePlus35ans" id="AgePlus35ans" value="0"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOMAINE 2 : INFORMATIONS PRÉ-REMPLIES -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <span class="step-badge">2</span>
+          <div>
+            <h2>Informations pré-remplies</h2>
+            <p>Antécédents et caractéristiques issues de votre profil</p>
+          </div>
+        </div>
+        <div class="toggle-grid">
+          {% set prefilled_fields = [
+            ('Diabete', '', 'Diabète', 'Diabète gestationnel ou type 2'),
+            ('ANCDAPABRT', '', 'Antécédent de Fct + Ap', 'Antécédent d\'AP ou avortement'),
+            ('G1', '', 'G1', 'Première grossesse'),
+            ('G5', '', 'G5 et Plus', 'Cinquième grossesse ou plus'),
+          ] %}
+          {% for field, icon, label, hint in prefilled_fields %}
+          <div class="toggle-card" id="card-{{ field }}">
+            <div class="toggle-info">
+              <span class="toggle-icon">{{ icon }}</span>
+              <div>
+                <div class="toggle-label">{{ label }}</div>
+                <div class="toggle-hint">{{ hint }}</div>
+              </div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" name="{{ field }}" value="1" class="toggle-input" id="{{ field }}"/>
+              <span class="toggle-slider"></span>
+            </label>
+            <input type="hidden" name="{{ field }}" value="0" class="toggle-hidden hidden-val"/>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- DOMAINE 3 : IMC -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <span class="step-badge">3</span>
+          <div>
+            <h2>Indice de Masse Corporelle</h2>
+            <p>Calculé à partir du poids et de la taille</p>
+          </div>
+        </div>
+        <div class="imc-grid">
+          <label class="imc-card" id="imc-card-insuff">
+            <input type="radio" name="imc_group" value="insuff" class="imc-radio" id="imc-insuff"/>
+            <div class="imc-card-inner">
+              <span class="imc-icon"></span>
+              <span class="imc-title">IMC Insuffisant</span>
+            </div>
+          </label>
+          <label class="imc-card" id="imc-card-normal">
+            <input type="radio" name="imc_group" value="normal" class="imc-radio" id="imc-normal" checked/>
+            <div class="imc-card-inner">
+              <span class="imc-icon"></span>
+              <span class="imc-title">IMC Normal</span>
+            </div>
+          </label>
+          <label class="imc-card" id="imc-card-obesite">
+            <input type="radio" name="imc_group" value="obesite" class="imc-radio" id="imc-obesite"/>
+            <div class="imc-card-inner">
+              <span class="imc-icon"></span>
+              <span class="imc-title">IMC Obésité</span>
+            </div>
+          </label>
+        </div>
+        <!-- Champs cachés pour IMC -->
+        <input type="hidden" name="IMCinsuffisant" id="IMCinsuffisant" value="0"/>
+        <input type="hidden" name="IMCnormal"      id="IMCnormal"      value="1"/>
+        <input type="hidden" name="IMCobesite"     id="IMCobesite"     value="0"/>
+      </div>
+
+      <!-- DOMAINE 4 : NOUVELLES DONNÉES MÉDICALES -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <span class="step-badge">4</span>
+          <div>
+            <h2>Nouvelles données médicales</h2>
+            <p>Informations cliniques récentes à compléter avant le diagnostic</p>
+          </div>
+        </div>
+        <div class="toggle-grid">
+          {% set new_fields = [
+            ('Annemie', '', 'Anémie', 'Présence d\'anémie observée récemment'),
+            ('IGU', '', 'Infection Génito-Urinaire', 'IGU diagnostiquée actuellement'),
+            ('GG', '', 'Grossesse Gémellaire', 'Grossesse multiple'),
+            ('ANCDAP', '', 'Antécédent d\'Ap', 'Diagnostic professionnel d\'accouchement prématuré'),
+          ] %}
+          {% for field, icon, label, hint in new_fields %}
+          <div class="toggle-card editable-card" id="card-{{ field }}">
+            <div class="toggle-info">
+              <span class="toggle-icon">{{ icon }}</span>
+              <div>
+                <div class="toggle-label">{{ label }}</div>
+                <div class="toggle-hint">{{ hint }}</div>
+              </div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" name="{{ field }}" value="1" class="toggle-input" id="{{ field }}"/>
+              <span class="toggle-slider"></span>
+            </label>
+            <input type="hidden" name="{{ field }}" value="0" class="toggle-hidden hidden-val"/>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- DOMAINE 5 : LONGUEUR DU COL -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <span class="step-badge">5</span>
+          <div>
+            <h2>Longueur du col (Lc)</h2>
+            <p>Mesure échographique récente du col utérin (en mm)</p>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="Lc" class="form-label">Lc (mm)</label>
+            <input type="number" id="Lc" name="Lc" class="form-input" min="0" max="100" value="20" required />
+          </div>
+        </div>
+        <div class="toggle-grid" style="margin-top:1rem;">
+          <div class="toggle-card" id="card-LcMoins20">
+            <div class="toggle-info"><span class="toggle-icon"></span><div><div class="toggle-label">Lc &lt; 20 mm</div></div></div>
+            <span class="age-badge" id="badge-LcMoins20">NON</span>
+          </div>
+          <div class="toggle-card" id="card-LcMoyen">
+            <div class="toggle-info"><span class="toggle-icon"></span><div><div class="toggle-label">20 &le; Lc &le; 30 mm</div></div></div>
+            <span class="age-badge" id="badge-LcMoyen">NON</span>
+          </div>
+          <div class="toggle-card" id="card-LcPlus30">
+            <div class="toggle-info"><span class="toggle-icon"></span><div><div class="toggle-label">Lc &gt; 30 mm</div></div></div>
+            <span class="age-badge" id="badge-LcPlus30">NON</span>
+          </div>
+        </div>
+        <input type="hidden" name="longeurecol" id="longeurecol" value="0"/>
+      </div>
+
+      <!-- BOUTON SUBMIT -->
+      <div class="form-submit">
+        <button type="submit" class="btn btn-primary btn-xl" id="submitBtn">
+          <span class="btn-icon"></span>
+          <span class="btn-text">Analyser et prédire le risque</span>
+          <span class="btn-spinner hidden" id="spinner"></span>
+        </button>
+        <p class="form-submit-hint">L'analyse prendra en compte les données d'inscription et les nouvelles données cliniques.</p>
+      </div>
+
+    </form>
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/questionnaire.js') }}"></script>
+<script>
+// ── Pré-remplissage depuis MongoDB ──
+(function() {
+  const p = {{ patient | tojson | safe }};
+  if (!p || Object.keys(p).length === 0) {
+    window.location.href = '/inscription';
+    return;
+  }
+  
+  // Bannière
+  const banner = document.getElementById('patient-banner');
+  const bannerName = document.getElementById('patient-banner-name');
+  if (banner && p.prenom) {
+    bannerName.textContent = (p.prenom + ' ' + (p.nom || '')).trim();
+    banner.style.display = 'block';
+  }
+  
+  // Fonction pour bloquer visuellement
+  function bloquerElement(el) {
+    if (el) {
+      el.style.pointerEvents = 'none';
+      if (el.tagName !== 'INPUT' || el.type !== 'number') {
+        el.style.opacity = '0.6';
+        el.title = 'Pré-rempli depuis l\'inscription';
+      } else {
+        el.readOnly = true;
+      }
+    }
+  }
+
+  // DOMAINE 1: Âge
+  if (p.age) {
+    const ageInput = document.getElementById('Age');
+    if (ageInput) { 
+      ageInput.value = p.age; 
+      bloquerElement(ageInput);
+    }
+  }
+  
+  // DOMAINE 2: Infos pré-remplies
+  const prefilledFields = ['Diabete', 'ANCDAPABRT', 'G1', 'G5'];
+  prefilledFields.forEach(function(f) {
+    let val = 0;
+    if (f === 'ANCDAPABRT' && p.ancdapabrt !== undefined) val = p.ancdapabrt;
+    else if (p[f.toLowerCase()] !== undefined) val = p[f.toLowerCase()];
+    // Diabete is a boolean string or actual boolean in older logic
+    else if (f === 'Diabete' && p.diabete) val = 1;
+    
+    if (val === 1 || val === true) {
+      const toggle = document.getElementById(f);
+      if (toggle) { toggle.checked = true; toggle.dispatchEvent(new Event('change')); }
+    }
+    bloquerElement(document.getElementById('card-' + f));
+  });
+
+  // DOMAINE 3: IMC
+  if (p.imcType) {
+    const map = { insuffisant: 'insuff', surpoids: 'normal', normal: 'normal', obesite: 'obesite' };
+    const val = map[p.imcType] || 'normal';
+    const radio = document.getElementById('imc-' + val);
+    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change')); }
+    // Champs cachés IMC
+    document.getElementById('IMCinsuffisant').value = p.imcInsuff || 0;
+    document.getElementById('IMCnormal').value      = p.imcNormal || 0;
+    document.getElementById('IMCobesite').value     = p.imcObesite || 0;
+    
+    // Bloquer les clics sur les choix d'IMC
+    bloquerElement(document.getElementById('imc-card-insuff'));
+    bloquerElement(document.getElementById('imc-card-normal'));
+    bloquerElement(document.getElementById('imc-card-obesite'));
+  }
+
+  // Tranche d'âge auto
+  const ageVal = p.age || 28;
+  const less20 = document.getElementById('AgeMoins20ans');
+  const plus35 = document.getElementById('AgePlus35ans');
+  if (less20) less20.value = ageVal < 20 ? 1 : 0;
+  if (plus35) plus35.value = ageVal > 35 ? 1 : 0;
+  
+  // Déclencher mise à jour des badges âge
+  const ageInputFinal = document.getElementById('Age');
+  if (ageInputFinal) ageInputFinal.dispatchEvent(new Event('input'));
+  
+})();
+</script>
+</body>
+</html>
